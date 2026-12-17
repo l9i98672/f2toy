@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "f2toy"
+version = "0.23.0"
+description = "Dependency-free Python toy toolkit: finite F2 layers, 2-adic lifts, filtered-phi-module kernels, period-ring toys and self-reference cost experiments"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "f2toy contributors" }]
+keywords = [
+    "finite-fields",
+    "2-adic",
+    "p-adic",
+    "hodge-theory",
+    "dirichlet-characters",
+    "self-reference",
+    "toy-model",
+    "mathematics",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = []
+
+[project.scripts]
+f2toy = "f2toy.demo:main"
+
+[project.urls]
+Homepage = "https://github.com/l9i98672/f2toy"
+Repository = "https://github.com/l9i98672/f2toy"
+Issues = "https://github.com/l9i98672/f2toy/issues"
+
+[tool.setuptools]
+packages = ["f2toy"]

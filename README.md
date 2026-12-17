@@ -1,0 +1,240 @@
+# f2toy：有限 F₂ 张量层 + 2 进算术 + 凸包代价
+
+**English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
+
+**状态：** 版本 0.23.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+
+> 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
+
+这是一个自包含的 toy model 工具包，把前几轮讨论的纯数学核心做成可运行的库：
+
+- **有限层**：\(V=\mathbb F_2^d\)，线性/仿射映射，`ρ`（反序）、`μ`（复制映射）生成的幺半群；
+- **域层**：\(\mathbb F_{2^d}\)，含 Frobenius 与子域；
+- **2 进层**：\((\mathbb Z/2^k)[x]/(f)\)（= 非分歧扩张的整数环截模 \(2^k\)），含 Frobenius 自同构；
+- **Hodge toy 层**：弱可容许性判定的最小内核（Q_p 上对角、互异特征值的 filtered φ-模，支持从矩阵转成特征基；非分歧 2 进扩张上的 rank-one filtered φ-模）；
+- **周期环 toy 层**：截断 de Rham 正环 \(R_N=\mathbb Q[t]/(t^N)\)、Laurent toy \(\mathbb Q[t,t^{-1}]\)（含负幂侧）、t 进滤过、C2 作用、toy Frobenius \(t\mapsto pt\)（见 [PERIOD.md](https://github.com/l9i98672/f2toy/blob/main/PERIOD.md)）；
+- **阿贝尔/分圆层**：\(\mathbb Z/n\mathbb Z\) 的单位群分解、CRT、Dirichlet 特征表、导子（conductor）与本原特征、\(\mathbb Q(\zeta_n)\) 的基本数据；
+- **有理 adéle/高度 toy 层**：局部绝对值、乘积公式、标准高度 \(H(x)=\max(|a|,|b|)\) 与局部高度公式；
+- **软规则簿层**：有限词 `{r,m}`、六元正常形、有限状态观测；对象层不预设 ZFC/PA 公理（见 [SOFT.md](https://github.com/l9i98672/f2toy/blob/main/SOFT.md)，这是有限核心的软呈现，不是“无任何元语言假设”的声明）；
+- **自指代价层**：有限参考图的环代价、正负极性、自指程度 `degree` 与阈值接受判定（见 [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)）；
+- **语义自指实验**：经典二值真值方程的不可满足性与强 Kleene 三值最小不动点（见 [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)）；
+- **标签层**：\(\mathbb Z/n\mathbb Z\) 与仿射映射（五行循环等）；
+- **代价层**：平面布局上共享标签的凸包定价泛函。
+
+> 范围声明：这是数学 toy。它不声称与算术张量几何（ATG）、任何数论猜想或卜卦有实质关系；Hodge 层只有受限制的最小内核（见末尾）。所有结论都可用测试复算。
+>
+> 声明：本项目与 OpenAI、任何“算术张量几何”官方实现或任何占卜实践无关联；也不声称能证明 abc、ERH、Schanuel 等猜想。`f2toy` 是独立的教学/探索工具。
+
+## 安装与运行
+
+无需第三方依赖，Python ≥ 3.10。推荐在虚拟环境里以可编辑模式安装：
+
+Windows（PowerShell）：
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m unittest discover -s tests -v
+.venv\Scripts\python -m f2toy --text
+.venv\Scripts\f2toy.exe --version
+```
+
+Linux / macOS：
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m f2toy --text
+.venv/bin/f2toy --version
+```
+
+- **安装**：`pip install -e .`（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)，无第三方运行依赖）。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 88 个测试（其中 4 个是下方“外部参考测试”）。
+- **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
+- **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
+
+## 结构
+
+```
+f2toy/
+  __init__.py  公共导出与 `__version__`
+  __main__.py  `python -m f2toy` 入口
+  finite.py    状态、LinearMap、AffineMap、幺半群、不动点、线性方程
+  field.py     F2 多项式、不可约判定、GF(2^d)、Frobenius
+  lift2.py     Z2Extension = (Z/2^k)[x]/(f)，逆、Frobenius、线性映射提升
+  hodge.py     QpFilteredPhiModule、RankOneUnramifiedFilteredPhiModule、弱可容许判定
+  period.py    TruncatedBdRPlus = Q[t]/(t^N)、LaurentPeriodRing、PeriodElement、滤过与 C2 作用
+  abelian.py   factorint、crt、UnitGroup、DirichletCharacter、cyclotomic_data
+  adelic.py    有理局部绝对值、乘积公式、高度与局部高度公式
+  soft.py      有限词重写、正常形与状态观测（软基础试验）
+  selfref.py   有限自指图、环代价、degree 与阈值接受
+  truth.py     经典二值真值方程与强 Kleene 部分语义实验
+  labels.py    CyclicRing、ZNAffine、五行循环、60 环
+  cost.py      凸包、周长、price_bits / price_values、PriceModel
+  demo.py      生成并打印标准报告
+tests/
+  test_f2toy.py  84 个主测试（含审计回归）
+  test_external_reference.py  4 个外部参考测试
+lean/
+  F2Toy.lean   Lean 4 + Mathlib 有限层核心形式化
+  README.md    Lean 编译说明与范围
+README.md        本文件
+NOTES.md        一个小猜想的猜想—计算—证明记录
+SOFT.md         软基础：规则簿 + 正常形 + 有限观测
+SELFREF.md      自指程度作为代价：有限图模型与阈值
+AXIOMS.md       两次公理化尝试：等式理论、二阶/固定点图理论、语义边界
+TRUTH.md        语义自指实验：经典矛盾 vs 强 Kleene 部分模型
+CONJECTURES.md  五个新猜想：陈述、证明与对应工具优化
+PERIOD.md       截断周期环 toy Q[t]/(t^N) 的范围与边界
+CHANGELOG.md    版本变更记录
+PROVENANCE.md   名称/内容原创性检查记录与边界
+RELEASE_CHECKLIST.md  发布前检查清单、本地验证与未决项
+PUBLIC_CHECK.md 公开名称与内容复查记录（审计过程文件）
+BUILD_REPORT.md 打包/安装/Lean 构建验证记录（审计过程文件，pyproject 升级前快照）
+LICENSE         MIT
+pyproject.toml  可安装包与 `f2toy` 命令行入口
+.gitignore      忽略构建/缓存产物
+.github/
+  workflows/tests.yml    GitHub Actions：Python 3.10–3.14 测试 + 安装/CLI 冒烟
+  workflows/publish.yml  tag 触发：构建并用 PyPI Trusted Publishing 上传
+```
+
+## 外部参考测试
+
+[tests/test_external_reference.py](https://github.com/l9i98672/f2toy/blob/main/tests/test_external_reference.py) 把 2026-12-17 查到的公开参考值嵌入为离线测试；测试不联网、不执行外部代码：
+
+- OEIS [A000010](https://oeis.org/A000010)（Euler φ）前 60 项；
+- OEIS [A008683](https://oeis.org/A008683)（Möbius μ）前 60 项；
+- OEIS [A007431](https://oeis.org/A007431)（模 n 本原 Dirichlet 特征个数）n=2..60；
+- [UNB ECE4253 GF(64) 乘法表](http://www.ee.unb.ca/cgi-bin/tervo/galois3.pl?p=12&A=0) 中的若干乘法向量与外层多项式 \(x^6+x+1\)。
+
+这些是外部正确性对照；参考数据只是期望值，不构成对本项目数学主张的背书。
+
+## 快速用法
+
+```python
+from fractions import Fraction
+from f2toy import LinearMap, describe_finite_layer, GF2Field, Z2Extension, PriceModel
+from f2toy.cost import regular_hexagon
+
+# 有限层
+info = describe_finite_layer(6)
+mu = LinearMap.mu(6)
+mu.rank(), mu.kernel_basis(), mu.fixed_point_count()
+
+# 域层
+F = GF2Field(6)              # x^6 + x + 1
+F.mul(0b101101, 0b110011)
+F.frobenius_order()          # 6
+F.fixed_field_size(3)        # 8 (F8)
+
+# 2 进层
+R = Z2Extension(6, precision=8)
+a = R.lift_residue(0b101101)
+b = R.frobenius(a)           # 提升的 Frobenius
+R.reduce_mod2(a * R.inverse(a))
+
+# Hodge toy 层
+from f2toy import QpFilteredPhiModule, RankOneUnramifiedFilteredPhiModule
+QpFilteredPhiModule.rank_one(2, 1).weakly_admissible()          # True
+QpFilteredPhiModule.rank_one(2, 0).weakly_admissible()          # False
+# 从非对角矩阵转特征基（要求特征值互异且都在 Q 中）
+QpFilteredPhiModule.from_matrix(
+    [[2, -1], [0, 1]], {0: [[1, 0], [0, 1]], 1: [[1, 0]]}
+).weakly_admissible()                                           # True
+RankOneUnramifiedFilteredPhiModule(
+    R, R.constant(2), 1
+).weakly_admissible()                                        # True
+
+# 阿贝尔/分圆层与有理 adéle toy
+from f2toy import UnitGroup, dirichlet_characters, primitive_characters, height_via_places
+u60 = UnitGroup(60)                         # order 16, cyclic factors C2 x C2 x C4
+len(dirichlet_characters(60))               # 16
+len(primitive_characters(60))               # 3 (conductors of all 16 include 1,3,4,5,12,15,20,60)
+height_via_places(Fraction(12, 25))         # 25
+
+# 软规则簿
+from f2toy import normal_form, apply_word
+normal_form("rmmmmmm")                      # "mmm"
+apply_word("001011", "rm")                  # 先 r 后 m
+
+# 自指代价
+from f2toy import Reference, SelfReferenceGraph
+g = SelfReferenceGraph(["x"], {"x": [Reference("x", 1)]})
+g.degree(), g.acceptable(2)                 # (1, True)
+
+# 语义自指小实验
+from f2toy import Value, kleene_fixed_point, neg_expr, var
+env, _ = kleene_fixed_point({"x": neg_expr(var("x"))})
+env["x"] is Value.UNKNOWN                   # True（说谎者的最小部分模型）
+
+# 代价层
+hexa = regular_hexagon(1.0)
+m = PriceModel(hexa)
+m.shared(hexa.keys(), 6)         # 18.0：六方共享整卦（6 bit）
+m.shared(["p0", "p3"], 6)        # 12.0：对立两方
+m.shared(["p0"], 6)              # 0.0
+m.price(["p0", "p1"], values=4)  # 2.0：非二值标签
+m.total_mixed({                  # 混合宽度访问结构
+    "one_bit": (["p0", "p1"], 1, None),
+    "four_values": (["p0", "p1"], None, 4),
+})                               # 3.0
+```
+
+## d=6 报告要点（测试覆盖）
+
+| 项 | 值 |
+|---|---|
+| 状态数、线性幺半群大小、仿射幺半群大小 | 64、6、384 |
+| `μ` 的秩、核维、核基、像大小、不动点数 | 4、2、`{e₁, e₆}`（整数 1、32）、16、2 |
+| `ρ`（反序）的固定点数 | 8（回文态） |
+| 取反、取反后再反序的固定点数 | 0、8 |
+| 𝔽₆₄ 的模多项式 | \(x^6+x+1\)，`0b1000011` |
+| \(\alpha=x\) 的乘法阶，Frobenius 阶 | 63（本原）、6 |
+| Frobenius 固定的子域大小 | \(k=1,2,3,6\)：2、4、8、64 |
+| Frobenius 是否属于线性幺半群 | 否 |
+| 2 进环模 \(2^8\) 的 Frobenius 阶 | 6 |
+| 单位正三角形、1 bit 的 price | 1.5 |
+| 正六边形六方共享 6 bit | 18.0 |
+| 对顶点两方共享 6 bit | 12.0 |
+| 六点重合、共线六层共享 6 bit | 0、30.0 |
+
+## 约定
+
+- 坐标 \(x_1,\ldots,x_6\) 对应整数的 bit 0..5；`μ(x)` 按坐标顺序定义。
+- 默认域是多项式基（`1, α, …, α⁵`），不是正规基；`α` 本原（阶 63）。
+- 2 进环 \(R_k=(\mathbb Z/2^k)[x]/(f)\)，其中 \(f\) 是同一个 0/1 系数多项式；`Z2Extension.frobenius_alpha()` 用 Hensel/Newton 提升得到 \(\alpha\) 的 Frobenius 像（唯一一根模 2 等于 \(\alpha^2\)）。
+- 代价层：\(\pi(S,A)=\tfrac12\operatorname{per}(\operatorname{conv}S)\log_2|A|\)；二值标签每 bit 的 `log₂|A|=1`；对共线点、重合点按凸包退化情形处理（周长分别为 2×距离、0）。
+
+## 尚未实现 / 可扩展
+
+1. **Hodge 层**：已有受限制的最小内核——`QpFilteredPhiModule`（Q_p 上对角 φ、互异特征值、任意有理滤过；φ-稳定子空间恰为坐标子空间，故可穷举判定）与
+   `RankOneUnramifiedFilteredPhiModule`（非分歧 K/Q₂ 上 rank-one，φ(x)=cσ(x)，一步滤过；弱可容许 ⇔ 滤过权重 = v₂(c)）。
+   `QpFilteredPhiModule.from_matrix` 进一步支持在 Q 上可对角化、特征值互异且为有理数的非对角矩阵（自动找特征基并变换滤过）。
+   仍缺：一般半线性 φ（尤其分歧 K）、一般 K-滤过、admissible 表示、真正的周期环（目前只有 toy）、weak admissibility 的一般理论。
+2. **标签/分圆层**：`UnitGroup`、`dirichlet_characters(n)`、`cyclotomic_data(n)` 已实现有限单位群、Dirichlet 特征和 \(\mathbb Q(\zeta_n)\) 的基本组合数据；仍缺分圆域的实际数域/素理想运算与更高层的 adéle 结构。
+3. **代价优化**：给约束求最小布局、访问结构下的价格下界、与高度语言的对接。
+4. **一般 \(d\)**：有限层 `μ` 只对 \(d=6\) 定义；其他 \(d\) 下 `describe_finite_layer` 诚实返回 `mu_available=False`、`mu_*=None`，并不伪造；域与 2 进层对 \(d\ge2\) 可用。仿射幺半群对 \(d\ne6\) 只用反序生成。
+5. **Adéle**：`adelic.py` 给的是有理数在有限素位加无穷位上的局部数据/乘积公式/高度 toy，不是完整 adele 环；p 进数域上的高精度局部运算与 height–price 的对接仍未做。
+6. **软基础**：`soft.py` 只覆盖有限核心（词重写 + 状态观测）；无穷对象（实数、Hodge、完整 adele）仍需要另加理论。SOFT.md 明确这一点。
+7. **自指代价**：`selfref.py` 是一种可调模型；权重、极性、阈值政策不是唯一选择，也没有宣称捕获语义真理。SELFREF.md 明确这一点。
+8. **语义自指**：`truth.py` 只做有限系统的经典/强 Kleene 对比；不构成完整真理理论或 Tarski/Gödel 障碍的绕行。
+9. **周期环**：`period.py` 实现正侧截断、有限 Laurent 多项式、C2 作用 \(t\mapsto-t\) 和玩具 Frobenius \(t\mapsto pt\)；没有 \(\mathbb C_p\)、拓扑/完备化、真正 Galois 作用、真正 Frobenius、\(B_{\mathrm{cris}}/B_{\mathrm{st}}\)、一般 Laurent 多项式求逆或比较同构。
+
+这些是明确的扩展点；先有可复算的内核，再往上加，不把未定义的东西说成定理。
+
+## 公理化 / 形式化状态
+
+- [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md)：等式理论（六元幺半群）、二阶/最小固定点图理论、语义自指的经典不可能性/部分语义实验。
+- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心（`rho`, `mu`, 六个正常形映射、闭包、互异、生成性）。
+- 其余层（2 进、Hodge、abelian、adelic、soft、selfref、truth、period）目前只有手写证明 + 测试，尚未进入 Lean。
+
+## 小定理
+
+[NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md) 记了一个由工具先发现、再给出证明的小结论：
+\(\langle\rho,\mu\rangle\) 是 6 元交换幺半群
+\(\{I,\rho,\mu,\mu\rho,\mu^2,\mu^3\}\)，满足
+\(\rho^2=I,\ \rho\mu=\mu\rho,\ \mu^4=\mu^2,\ \rho\mu^2=\mu^3\)；
+\(\mathbb F_{64}\) 的 Frobenius 不属于它；2 进提升后的 Frobenius 在任意截断精度 \(k\) 下阶恰为 6。
+证明见该文件；相应测试在 `TestSmallTheorem`。

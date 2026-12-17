@@ -1,0 +1,76 @@
+# Changelog
+
+## 0.23.0 — rename to f2toy
+- Renamed package/module/distribution/CLI/project directory from `f2net` to `f2toy` after public name collision check.
+- `lean/F2Net.lean` → `lean/F2Toy.lean`, namespace `F2Net` → `F2Toy`.
+- Added `PROVENANCE.md` recording name checks, content-originality checks and limits.
+- Code-audit hardening: stricter input validation and error handling in the field, 2-adic, period, Hodge, Dirichlet, label and soft layers (for example rejecting non-integer moduli/levels/weights/exponents, foreign-ring elements and empty rewrite patterns; `TruncatedBdRPlus(precision=1)` is now supported); 13 regression tests added in `TestAuditRegressions`, the suite is now 84 tests.
+- Added `tests/test_external_reference.py`: offline snapshots of OEIS A000010 (totient), A008683 (Möbius), A007431 (primitive Dirichlet character counts), and UNB GF(64) multiplication vectors; suite now 88 tests.
+- Prepared PyPI Trusted Publishing: added `.github/workflows/publish.yml` (tag-triggered build + OIDC upload); sanitized personal local paths in the audit reports.
+- Release-readiness pass: README install/test commands for Windows and Linux/macOS, accurate file tree and version line, links to `RELEASE_CHECKLIST.md`; added `RELEASE_CHECKLIST.md`; recorded local verification in `PROVENANCE.md`.
+- `pyproject.toml`: PEP 639 metadata (`license = "MIT"`, `license-files`), setuptools ≥ 77, expanded description/keywords/classifiers; removed the empty `dev` extra. CI now runs an editable install plus CLI smoke test on Python 3.10–3.14.
+
+## 0.22.0 — period toy completion
+- `TruncatedBdRPlus.sign_action` (C2 action t -> -t); Laurent `is_unit` and corrected inverse error for non-monomials.
+- Verified sign_action and toy Frobenius preserve the t-adic filtration on both toy rings.
+- Clarified in PERIOD.md which period-ring tasks are feasible toys and which (C_p, topology, genuine Galois action, B_cris/B_st, comparison isomorphism) are not claimed.
+
+## 0.21.0 — toy Frobenius
+- Added `TruncatedBdRPlus.frobenius` and `LaurentPeriodRing.frobenius`: coefficients fixed, formal t -> p*t; verified ring homomorphism on samples.
+- Documented explicitly that this is a toy Frobenius scaling, not the Frobenius of `B_cris`/`B_st`.
+
+## 0.20.0 — Laurent period toy and C2 action
+- Added `LaurentPeriodRing = Q[t, t^{-1}]` with finite Laurent polynomials, negative powers, Z-indexed filtration, `valuation`, `in_filtration`, monomial inverse, and a C2 ring automorphism `sign_action` (t -> -t).
+- Extended `TestPeriodRing`; version 0.20.0.
+
+## 0.19.0 — period ring toy
+- Added `f2toy/period.py`: `TruncatedBdRPlus = Q[t]/(t^N)`, `PeriodElement`, t-adic filtration, `t_power`, series inverse.
+- Added `PERIOD.md` and tests `TestPeriodRing`; demo report includes a period-ring smoke section.
+- Explicit boundary: this is only the positive-side truncated toy, not full `B_dR`/`B_cris`.
+
+## 0.18.0 — public-readiness + formalization
+- Added `LICENSE` (MIT), GitHub Actions test workflow, `.gitignore`, package authors/keywords/classifiers.
+- README cleanup: standard install instructions, explicit non-affiliation disclaimer, test count corrections, Lean formalization section.
+- Added Lean 4 + Mathlib formalization `lean/F2Toy.lean` for the finite layer core (`rho`, `mu`, six normal forms, closure, distinctness, generatedness).
+- Added input guards: `SelfReferenceGraph(cycle_limit=10000)` and `classical_truth_solutions(max_variables=20)` (with tests).
+
+## 0.17.0
+- `UnitGroup.character_table(exact=False)` method; module-level `character_table(n)` delegates to it.
+
+## 0.16.0 — autonomous session additions
+- `normal_form` now has a bounded LRU cache (4096).
+
+## 0.15.0
+- `f2toy.__version__` and CLI `--version`.
+- `--text` summary includes primitive character count.
+
+## 0.14.0
+- `character_table(n, exact=False)` for U(n).
+
+## 0.13.0
+- `QpFilteredPhiModule` caches filtration dimensions; `weakly_admissible` avoids recomputing them per subset.
+- `SelfReferenceGraph.degree()` caches its result.
+
+## 0.12.0
+- `mobius`, `totient`, `primitive_character_count` (formula \(\sum_{d\mid n}\mu(n/d)\varphi(d)\), checked against enumeration for n=2..60).
+
+## 0.11.0
+- `DirichletCharacter.__mul__`, `.inverse()`, `.__pow__`, `.__invert__`; conductor caching; primitive-character list caching.
+
+## 0.10.0
+- `DirichletCharacter.conductor()`, `.is_primitive()`, `UnitGroup.primitive_characters()`, `primitive_characters(n)`, `divisors`.
+- Demo report includes primitive character count for n=60.
+
+## 0.9.0
+- Five new toy conjectures with proofs and tool optimizations (see CONJECTURES.md):
+  SCC degree decomposition; Q_p twist invariance; acyclic strong Kleene systems; Dirichlet character duality count; idempotents/invertibles of L.
+- `strongly_connected_components`, `twist`, `dependency_graph`/`acyclic_solve`, `unit_group` cache, `is_idempotent`/`is_invertible`.
+
+## 0.8.0
+- `degree()` short-circuits on paradoxes via the parity double cover; Kahn acyclic fast path; `kleene_fixed_point` default bound n+1.
+
+## 0.7.0
+- Proved parity-double-cover theorem for negative-odd cycles; proved strong Kleene iteration bound n.
+
+## Earlier
+- Core layers: F2 finite/affine monoids, GF(2^d), 2-adic lift, cyclic labels, convex-hull cost, Q_p filtered phi toy kernel, optional filter/truth experiments, soft rulebook, self-reference cost model, abelian/adelic layers, tests and docs.
