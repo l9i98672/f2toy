@@ -8,6 +8,7 @@
 - Added `tests/test_external_reference.py`: offline snapshots of OEIS A000010 (totient), A008683 (Möbius), A007431 (primitive Dirichlet character counts), and UNB GF(64) multiplication vectors; suite now 88 tests.
 - Prepared PyPI Trusted Publishing: added `.github/workflows/publish.yml` (tag-triggered build + OIDC upload); sanitized personal local paths in the audit reports.
 - Created/connected GitHub repository `l9i98672/f2toy`: added `[project.urls]`, made README links absolute, pushed `main`.
+- Published `f2toy 0.23.0` to PyPI via Trusted Publishing: https://pypi.org/project/f2toy/0.23.0/ (GitHub Actions run 50092152321). Fresh-venv install verified.
 - Release-readiness pass: README install/test commands for Windows and Linux/macOS, accurate file tree and version line, links to `RELEASE_CHECKLIST.md`; added `RELEASE_CHECKLIST.md`; recorded local verification in `PROVENANCE.md`.
 - `pyproject.toml`: PEP 639 metadata (`license = "MIT"`, `license-files`), setuptools ≥ 77, expanded description/keywords/classifiers; removed the empty `dev` extra. CI now runs an editable install plus CLI smoke test on Python 3.10–3.14.
 

@@ -16,8 +16,8 @@
 | README 链接 | ✅ | 仓库内链接已改为 GitHub 绝对 URL；外部 OEIS/UNB 链接保留 |
 | 旧名残留 | ✅ | 旧名只出现在 README 更名说明、CHANGELOG 0.23.0，以及 PROVENANCE.md / PUBLIC_CHECK.md 的名称与来源记录 |
 | 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。构建快照时复制出去的测试跑出 `Ran 84 tests ... OK`；随后只追加了 `tests/test_external_reference.py`（不进 wheel），当前源码测试 88 个全部通过 |
-| CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 的 `7998f9e` 与 `866282e` 上通过（Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
-| 发布 workflow | ✅ 文件已备，未实跑 | `.github/workflows/publish.yml`：`v*` tag 触发，构建 wheel/sdist，经 OIDC 上传 PyPI；需要在 PyPI 配好 Trusted Publisher，且提交/tag 必须包含此文件 |
+| CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 与 tag 上通过（含 `af424dd`，run 50092152297；Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
+| 发布 workflow | ✅ 已成功执行 | `.github/workflows/publish.yml` 在 tag `v0.23.0` 上运行成功（run 50092152321）：构建 wheel/sdist 并经 OIDC 上传 PyPI |
 | Lean | ✅ | Lean 4.36.0 + mathlib4 v4.36.0：`lake env lean ...\lean\F2Toy.lean` 无输出通过（exit 0，约 31 秒） |
 | 名称复核（当日快照） | ✅ 当日空位 | PyPI `f2toy` 404；GitHub 用户/组织 `f2toy` 404；仓库搜索 `f2toy in:name` 为 0 条（详见 [PROVENANCE.md](PROVENANCE.md)） |
 
@@ -27,17 +27,17 @@
 - [x] **仓库地址与 `[project.urls]`**：已建 GitHub 仓库 `https://github.com/l9i98672/f2toy`，并写入 Homepage / Repository / Issues。
 - [x] **PyPI 上的 README 链接**：README 的仓库内链接已改成 `https://github.com/l9i98672/f2toy/blob/main/...` 绝对 URL。
 - [x] **本地 git 仓库 / 初始提交 / 标签**：本地 `git init -b main`、提交 37 个文件并打 `v0.23.0` 标签；提交身份已设为 GitHub 账号 `l9i98672 <l9i98672@users.noreply.github.com>`。
-- [x] **远程仓库 / 首次推送**：`origin` 已指向 `https://github.com/l9i98672/f2toy.git`，`main` 已 push；`v0.23.0` tag 仍只在本地，待 PyPI Trusted Publisher 配好后再推。
-- [ ] **PyPI 发布**：没有上传，也没有注册。发布前重查 PyPI/GitHub 名称；建议用 PyPI Trusted Publishing，发布后在全新 venv 里安装并跑一次 CLI。
+- [x] **远程仓库 / 首次推送**：`origin` 已指向 `https://github.com/l9i98672/f2toy.git`，`main` 与 tag `v0.23.0` 均已 push。
+- [x] **PyPI 发布**：已通过 Trusted Publishing 发布 0.23.0；`https://pypi.org/project/f2toy/0.23.0/` 可访问；PyPI 提供 `f2toy-0.23.0-py3-none-any.whl` 与 `f2toy-0.23.0.tar.gz`；全新 venv 从 PyPI 安装后 `python -m f2toy --version` 与 `f2toy --version` 均为 `f2toy 0.23.0`。
 - [x] **CI 首次运行**：`tests` workflow 已通过（runs 50087728910 / 50087914993）；后续文档提交仍会触发新 run，以 GitHub 页面为准。
 - [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
 - [ ] **sdist 内容**：sdist 目前主要包含 `README.md`、`LICENSE`、`pyproject.toml`、`f2toy/`、`tests/`（以及 setuptools 自动生成的元数据），不含 `lean/`、`CHANGELOG.md` 等文档。若要完整源码包，可加 `MANIFEST.in` 或 `[tool.setuptools]` 配置。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
 - [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 88 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
 - [ ] **实测版本范围**：本地只实测了 Python 3.12.14；`requires-python = ">=3.10"` 的其余版本依赖 CI 或维护者本机补测。
-- [ ] **发布工具/环境（本机）**：sing-box 代理已开启（127.0.0.1:1080 监听），首次 `git push main` 已成功；`gh` 仍未安装；构建用临时 venv 已验证；PyPI 尚未配置 Trusted Publisher。详见 [PUBLIC_CHECK.md](PUBLIC_CHECK.md) 与本清单。
+- [x] **发布工具/环境（本机）**：sing-box 代理已开启（127.0.0.1:1080 监听）；git push main/tag 均成功；PyPI Trusted Publisher 已配置；发布与全新环境安装均已验证。`gh` 仍未安装（不影响发布）。
 
-## 建议的发布步骤（尚未执行）
+## 发布步骤（已执行）
 
 ```powershell
 # 1. 本地仓库、初始提交、v0.23.0 标签已建立
