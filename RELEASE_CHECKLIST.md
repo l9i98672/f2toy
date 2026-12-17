@@ -13,10 +13,10 @@
 | 可编辑安装 | ✅ | 全新临时 venv 中 `pip install -e .` 成功；`pip show f2toy` 显示 `Version: 0.23.0`、`License-Expression: MIT` |
 | CLI | ✅ | `f2toy --version` 与 `python -m f2toy --version` 均输出 `f2toy 0.23.0`；`python -m f2toy --text` 正常打印摘要 |
 | README 示例 | ✅ | README“快速用法”Python 代码块整体执行，退出码 0 |
-| README 链接 | ✅ | 所有相对链接目标存在（含本文件） |
+| README 链接 | ✅ | 仓库内链接已改为 GitHub 绝对 URL；外部 OEIS/UNB 链接保留 |
 | 旧名残留 | ✅ | 旧名只出现在 README 更名说明、CHANGELOG 0.23.0，以及 PROVENANCE.md / PUBLIC_CHECK.md 的名称与来源记录 |
 | 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。构建快照时复制出去的测试跑出 `Ran 84 tests ... OK`；随后只追加了 `tests/test_external_reference.py`（不进 wheel），当前源码测试 88 个全部通过 |
-| CI YAML | ⚠️ 语法通过，未在 GitHub 实跑 | PyYAML 可解析；矩阵 Python 3.10–3.14，步骤含可编辑安装、测试、CLI 冒烟、字节码编译 |
+| CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 的 `7998f9e` 与 `866282e` 上通过（Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
 | 发布 workflow | ✅ 文件已备，未实跑 | `.github/workflows/publish.yml`：`v*` tag 触发，构建 wheel/sdist，经 OIDC 上传 PyPI；需要在 PyPI 配好 Trusted Publisher，且提交/tag 必须包含此文件 |
 | Lean | ✅ | Lean 4.36.0 + mathlib4 v4.36.0：`lake env lean ...\lean\F2Toy.lean` 无输出通过（exit 0，约 31 秒） |
 | 名称复核（当日快照） | ✅ 当日空位 | PyPI `f2toy` 404；GitHub 用户/组织 `f2toy` 404；仓库搜索 `f2toy in:name` 为 0 条（详见 [PROVENANCE.md](PROVENANCE.md)） |
@@ -29,7 +29,7 @@
 - [x] **本地 git 仓库 / 初始提交 / 标签**：本地 `git init -b main`、提交 37 个文件并打 `v0.23.0` 标签；提交身份已设为 GitHub 账号 `l9i98672 <l9i98672@users.noreply.github.com>`。
 - [x] **远程仓库 / 首次推送**：`origin` 已指向 `https://github.com/l9i98672/f2toy.git`，`main` 已 push；`v0.23.0` tag 仍只在本地，待 PyPI Trusted Publisher 配好后再推。
 - [ ] **PyPI 发布**：没有上传，也没有注册。发布前重查 PyPI/GitHub 名称；建议用 PyPI Trusted Publishing，发布后在全新 venv 里安装并跑一次 CLI。
-- [ ] **CI 首次运行**：`main` 已 push，首次 `tests` workflow 正在 GitHub 上运行；确认 3.10–3.14 全绿；若某个新版本失败，同步调整矩阵、pyproject classifiers（必要时 `requires-python`）或修代码。
+- [x] **CI 首次运行**：`tests` workflow 已通过（runs 50087728910 / 50087914993）；后续文档提交仍会触发新 run，以 GitHub 页面为准。
 - [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
 - [ ] **sdist 内容**：sdist 目前主要包含 `README.md`、`LICENSE`、`pyproject.toml`、`f2toy/`、`tests/`（以及 setuptools 自动生成的元数据），不含 `lean/`、`CHANGELOG.md` 等文档。若要完整源码包，可加 `MANIFEST.in` 或 `[tool.setuptools]` 配置。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
