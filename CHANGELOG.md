@@ -7,6 +7,7 @@
 - Code-audit hardening: stricter input validation and error handling in the field, 2-adic, period, Hodge, Dirichlet, label and soft layers (for example rejecting non-integer moduli/levels/weights/exponents, foreign-ring elements and empty rewrite patterns; `TruncatedBdRPlus(precision=1)` is now supported); 13 regression tests added in `TestAuditRegressions`, the suite is now 84 tests.
 - Added `tests/test_external_reference.py`: offline snapshots of OEIS A000010 (totient), A008683 (Möbius), A007431 (primitive Dirichlet character counts), and UNB GF(64) multiplication vectors; suite now 88 tests.
 - Prepared PyPI Trusted Publishing: added `.github/workflows/publish.yml` (tag-triggered build + OIDC upload); sanitized personal local paths in the audit reports.
+- Created/connected GitHub repository `l9i98672/f2toy`: added `[project.urls]`, made README links absolute, pushed `main`.
 - Release-readiness pass: README install/test commands for Windows and Linux/macOS, accurate file tree and version line, links to `RELEASE_CHECKLIST.md`; added `RELEASE_CHECKLIST.md`; recorded local verification in `PROVENANCE.md`.
 - `pyproject.toml`: PEP 639 metadata (`license = "MIT"`, `license-files`), setuptools ≥ 77, expanded description/keywords/classifiers; removed the empty `dev` extra. CI now runs an editable install plus CLI smoke test on Python 3.10–3.14.
 

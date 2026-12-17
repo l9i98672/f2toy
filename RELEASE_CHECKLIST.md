@@ -24,34 +24,32 @@
 ## 未决项（需要维护者决定或操作）
 
 - [ ] **作者/版权人**：`LICENSE`、`pyproject.toml` 的 authors、`PROVENANCE.md` 目前都写 `f2toy contributors`。若要署真实姓名/组织，三处同步修改；保留 `f2toy contributors` 也自洽。
-- [ ] **仓库地址与 `[project.urls]`**：目前没有 git 仓库、远程 URL，也没有 Homepage/Repository/Issues。建仓后补进 `pyproject.toml`。
-- [ ] **PyPI 上的 README 链接**：README 现在使用相对链接（如 `AXIOMS.md`），在 PyPI 长描述页无法解析；发布到 PyPI 前改成仓库绝对 URL，或确认只在 GitHub 阅读。
-- [x] **本地 git 仓库 / 初始提交 / 标签**：已在本地 `git init -b main`、提交全部 35 个文件并打 `v0.23.0` 标签。提交身份是占位符 `f2toy contributors <f2toy@localhost>`；公开前请改成真实作者并 amend，或保留占位符并说明。
-- [ ] **远程仓库 / 首次推送**：还没有 remote URL、没有 push；本机 `~/.gitconfig` 的 `http.proxy` 指向已关闭的 `127.0.0.1:1080`，push 前需清代理或开节点。
+- [x] **仓库地址与 `[project.urls]`**：已建 GitHub 仓库 `https://github.com/l9i98672/f2toy`，并写入 Homepage / Repository / Issues。
+- [x] **PyPI 上的 README 链接**：README 的仓库内链接已改成 `https://github.com/l9i98672/f2toy/blob/main/...` 绝对 URL。
+- [x] **本地 git 仓库 / 初始提交 / 标签**：本地 `git init -b main`、提交 37 个文件并打 `v0.23.0` 标签；提交身份已设为 GitHub 账号 `l9i98672 <l9i98672@users.noreply.github.com>`。
+- [x] **远程仓库 / 首次推送**：`origin` 已指向 `https://github.com/l9i98672/f2toy.git`，`main` 已 push；`v0.23.0` tag 仍只在本地，待 PyPI Trusted Publisher 配好后再推。
 - [ ] **PyPI 发布**：没有上传，也没有注册。发布前重查 PyPI/GitHub 名称；建议用 PyPI Trusted Publishing，发布后在全新 venv 里安装并跑一次 CLI。
-- [ ] **CI 首次运行**：workflow 未在 GitHub 实跑。首次 push 后确认 3.10–3.14 全绿；若某个新版本失败，同步调整矩阵、pyproject classifiers（必要时 `requires-python`）或修代码。
+- [ ] **CI 首次运行**：`main` 已 push，首次 `tests` workflow 正在 GitHub 上运行；确认 3.10–3.14 全绿；若某个新版本失败，同步调整矩阵、pyproject classifiers（必要时 `requires-python`）或修代码。
 - [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
 - [ ] **sdist 内容**：sdist 目前主要包含 `README.md`、`LICENSE`、`pyproject.toml`、`f2toy/`、`tests/`（以及 setuptools 自动生成的元数据），不含 `lean/`、`CHANGELOG.md` 等文档。若要完整源码包，可加 `MANIFEST.in` 或 `[tool.setuptools]` 配置。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
 - [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 88 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
 - [ ] **实测版本范围**：本地只实测了 Python 3.12.14；`requires-python = ">=3.10"` 的其余版本依赖 CI 或维护者本机补测。
-- [ ] **发布工具/环境（本机）**：git 已装并已做本地提交（仓库级占位身份 `f2toy contributors <f2toy@localhost>`）；`~/.gitconfig` 的 `http.proxy` 指向 `127.0.0.1:1080`，该端口当前是关闭的（push 前要清代理或开节点）；`gh` 未安装、无 `GITHUB_TOKEN` / `GH_TOKEN`；`build` / `twine` 未装在系统 Python 里；没有 `~/.pypirc`。详见 [PUBLIC_CHECK.md](PUBLIC_CHECK.md)。
+- [ ] **发布工具/环境（本机）**：sing-box 代理已开启（127.0.0.1:1080 监听），首次 `git push main` 已成功；`gh` 仍未安装；构建用临时 venv 已验证；PyPI 尚未配置 Trusted Publisher。详见 [PUBLIC_CHECK.md](PUBLIC_CHECK.md) 与本清单。
 
 ## 建议的发布步骤（尚未执行）
 
 ```powershell
-# 1. 本地仓库、初始提交、v0.23.0 标签已建立（当前 checklist 状态）
-#    公开前建议：设真实 git 身份后 git commit --amend --no-edit 并重打标签
+# 1. 本地仓库、初始提交、v0.23.0 标签已建立
+#    提交身份已设为 GitHub 账号 l9i98672 <l9i98672@users.noreply.github.com>
 
-# 2. 建好 GitHub 仓库后填入 <仓库 URL>
-#    （本机 ~/.gitconfig 的 http.proxy 指向已关闭的 127.0.0.1:1080，push 前先处理）
-git remote add origin <仓库 URL>
-git push -u origin main --tags
+# 2. GitHub 仓库已建好，origin 已配置，main 已 push
+#    （tag 还没推；确认 PyPI Trusted Publisher 后再推）
 
 # 3. 等 CI 首次运行全绿
 
 # 4. 在 PyPI 配 Trusted Publisher：
-#    project=f2toy, owner=<GitHub 用户名>, repo=f2toy, workflow=publish.yml, environment 留空
+#    project=f2toy, owner=l9i98672, repo=f2toy, workflow=publish.yml, environment 留空
 #    确认最终提交/标签包含 .github/workflows/publish.yml 后再推 tag
 git tag -f -a v0.23.0 -m "f2toy 0.23.0"
 git push origin v0.23.0
