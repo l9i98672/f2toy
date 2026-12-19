@@ -36,7 +36,7 @@ class PolarCostMeasure:
         *,
         q: int = 2,
         normalized: bool = True,
-        quadrature_n: int = 4096,
+        quadrature_n: int = 1024,
     ):
         if not isinstance(q, int) or q < 1:
             raise ValueError("q must be a positive integer")

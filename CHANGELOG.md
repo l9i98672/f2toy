@@ -3,6 +3,7 @@
 ## Unreleased
 - Optimized `PolarCostMeasure`: `circle_measure` and `vector_measure` reuse one point quadrature pass using \(p_C=\pi p_O\); local `vector_total` went from about 1.66 ms to about 0.72 ms (about 2.3× faster).
 - Added tests for `vector_density`, `circle_density` and zero-length intervals; `f2toy/polar.py` coverage is now 100%.
+- Reduced the default Simpson node count from 4096 to 1024 after accuracy checks: classic smooth curves remain accurate to about \(10^{-12}\), while single evaluations are about 4× faster.
 
 ## 0.26.0 — polar cost measure
 - Added `f2toy.PolarCostMeasure`: vector-valued polar measure `(p_O, p_C)` with `p_C = pi * p_O`, normalized/raw angular measure, classic-curve tests (unit circle, shifted circle, ellipse, cardioid, truncated parabola/hyperbola).
