@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.28.0 — incremental TensorGraph cache
+- Added `TensorGraph.add_index`, `remove_index`, `add_vertex`, `move_vertex`, `remove_vertex`.
+- Cached per-index prices and the total; adding an index computes only the new price, moving a vertex recomputes only its incident indices. Public layout/indices are read-only views to keep caches valid.
+- Added incremental update/validation tests (suite now 129) and updated TensorGraph docs.
+
 ## 0.27.0 — tensor graph and polar optimizations
 - Added `TensorGraph` and `SharedIndex`: a decorated graph/hypergraph object that preserves layout, shared-index incidence and per-index offsets/prices. Path (P4) vs star (K1,3) collision test shows equal total price but different degree sequences.
 - Added `tests/test_tensor_graph.py` (5 tests; suite now 127) and `docs/math/tensor-graph.md`.

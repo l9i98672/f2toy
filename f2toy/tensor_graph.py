@@ -21,10 +21,20 @@ from __future__ import annotations
 import math
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from .cost import PriceModel
 
 Point = tuple[float, float]
+
+
+def _normalize_point(point: Point) -> Point:
+    if len(point) != 2:
+        raise ValueError("each layout point must have two coordinates")
+    x, y = float(point[0]), float(point[1])
+    if not (math.isfinite(x) and math.isfinite(y)):
+        raise ValueError("layout coordinates must be finite")
+    return x, y
 
 
 @dataclass(frozen=True)
@@ -47,21 +57,33 @@ class SharedIndex:
 
 @dataclass
 class TensorGraph:
-    """Vertex layout plus shared indices preserving graph incidence."""
+    """Vertex layout plus shared indices preserving graph incidence.
+
+    Per-index prices and the total are cached.  Mutating a vertex or adding /
+    removing an index recomputes only the affected index prices; the public
+    ``layout`` and ``indices`` views are read-only.
+    """
 
     layout: Mapping[Hashable, Point]
     indices: Mapping[Hashable, SharedIndex] = field(default_factory=dict)
+    _layout: dict[Hashable, Point] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _indices: dict[Hashable, SharedIndex] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _index_prices: dict[Hashable, float] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _total_price: float = field(
+        default=0.0, init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         normalized_layout: dict[Hashable, Point] = {}
         for vertex, point in self.layout.items():
-            if len(point) != 2:
-                raise ValueError("each layout point must have two coordinates")
-            x, y = float(point[0]), float(point[1])
-            if not (math.isfinite(x) and math.isfinite(y)):
-                raise ValueError("layout coordinates must be finite")
-            normalized_layout[vertex] = (x, y)
-        self.layout = normalized_layout
+            normalized_layout[vertex] = _normalize_point(point)
+        self._layout = normalized_layout
 
         normalized_indices: dict[Hashable, SharedIndex] = {}
         for name, spec in self.indices.items():
@@ -71,24 +93,82 @@ class TensorGraph:
                 if party not in normalized_layout:
                     raise ValueError(f"unknown party {party!r} in index {name!r}")
             normalized_indices[name] = spec
-        self.indices = normalized_indices
+        self._indices = normalized_indices
+        self.layout = MappingProxyType(self._layout)
+        self.indices = MappingProxyType(self._indices)
+
+        model = PriceModel(self._layout)
+        self._index_prices = {
+            name: model.price(spec.parties, bits=spec.bits)
+            for name, spec in self._indices.items()
+        }
+        self._total_price = math.fsum(self._index_prices.values())
 
     def index_price(self, name: Hashable) -> float:
         """ATG-style price of one shared index."""
-        spec = self.indices[name]
-        return PriceModel(self.layout).price(spec.parties, bits=spec.bits)
+        return self._index_prices[name]
 
     def prices(self) -> dict[Hashable, float]:
         """Price of every shared index."""
-        model = PriceModel(self.layout)
-        return {
-            name: model.price(spec.parties, bits=spec.bits)
-            for name, spec in self.indices.items()
-        }
+        return dict(self._index_prices)
 
     def total_price(self) -> float:
         """Sum of the per-index prices (the scalar ATG-style total)."""
-        return math.fsum(self.prices().values())
+        return self._total_price
+
+    def add_index(self, name: Hashable, spec: SharedIndex) -> float:
+        """Add one index, compute only its price and update the total."""
+        if name in self._indices:
+            raise ValueError(f"index {name!r} already exists")
+        if not isinstance(spec, SharedIndex):
+            raise TypeError("spec must be a SharedIndex")
+        for party in spec.parties:
+            if party not in self._layout:
+                raise ValueError(f"unknown party {party!r} in index {name!r}")
+        price = PriceModel(self._layout).price(spec.parties, bits=spec.bits)
+        self._indices[name] = spec
+        self._index_prices[name] = price
+        self._total_price = math.fsum(self._index_prices.values())
+        return price
+
+    def remove_index(self, name: Hashable) -> float:
+        """Remove one index and return its removed price."""
+        del self._indices[name]
+        price = self._index_prices.pop(name)
+        self._total_price = math.fsum(self._index_prices.values())
+        return price
+
+    def add_vertex(self, name: Hashable, point: Point) -> None:
+        """Add an isolated vertex."""
+        if name in self._layout:
+            raise ValueError(f"vertex {name!r} already exists")
+        self._layout[name] = _normalize_point(point)
+
+    def move_vertex(self, name: Hashable, point: Point) -> None:
+        """Move a vertex, recomputing only indices incident to it."""
+        if name not in self._layout:
+            raise KeyError(name)
+        self._layout[name] = _normalize_point(point)
+        model = PriceModel(self._layout)
+        changed = [
+            index_name
+            for index_name, spec in self._indices.items()
+            if name in spec.parties
+        ]
+        for index_name in changed:
+            spec = self._indices[index_name]
+            self._index_prices[index_name] = model.price(
+                spec.parties, bits=spec.bits
+            )
+        self._total_price = math.fsum(self._index_prices.values())
+
+    def remove_vertex(self, name: Hashable) -> None:
+        """Remove an isolated vertex; remove its indices first."""
+        if name not in self._layout:
+            raise KeyError(name)
+        if any(name in spec.parties for spec in self._indices.values()):
+            raise ValueError("remove indices incident to this vertex first")
+        del self._layout[name]
 
     def hyperedges(self) -> tuple[tuple[Hashable, tuple[Hashable, ...], float], ...]:
         """All indices, including singleton and multi-party ones."""

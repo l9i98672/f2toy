@@ -98,6 +98,69 @@ class TestTensorGraph(unittest.TestCase):
         self.assertEqual(graph.hyperedges(), ())
         self.assertEqual(graph.degree_sequence(), ())
 
+    def test_cache_and_incremental_updates(self):
+        graph = TensorGraph(
+            layout={"v0": (0.0, 0.0), "v1": (1.0, 0.0), "v2": (2.0, 0.0), "v3": (3.0, 0.0)},
+            indices={
+                "e01": SharedIndex(("v0", "v1")),
+                "e12": SharedIndex(("v1", "v2")),
+                "e23": SharedIndex(("v2", "v3")),
+            },
+        )
+        self.assertAlmostEqual(graph.total_price(), 3.0, places=9)
+        self.assertEqual(graph.prices(), {"e01": 1.0, "e12": 1.0, "e23": 1.0})
+        # Adding an index only prices the new index.
+        self.assertAlmostEqual(graph.add_index("e30", SharedIndex(("v3", "v0"))), 3.0, places=9)
+        self.assertAlmostEqual(graph.total_price(), 6.0, places=9)
+        # Moving v3 affects e23 and e30 only.
+        graph.move_vertex("v3", (4.0, 0.0))
+        self.assertAlmostEqual(graph.index_price("e01"), 1.0, places=9)
+        self.assertAlmostEqual(graph.index_price("e12"), 1.0, places=9)
+        self.assertAlmostEqual(graph.index_price("e23"), 2.0, places=9)
+        self.assertAlmostEqual(graph.index_price("e30"), 4.0, places=9)
+        self.assertAlmostEqual(graph.total_price(), 8.0, places=9)
+        # Removing an index removes its cached price.
+        self.assertAlmostEqual(graph.remove_index("e30"), 4.0, places=9)
+        self.assertAlmostEqual(graph.total_price(), 4.0, places=9)
+        self.assertAlmostEqual(graph.remove_index("e23"), 2.0, places=9)
+        self.assertAlmostEqual(graph.total_price(), 2.0, places=9)
+        # v3 is now isolated and can be removed.
+        self.assertRaises(ValueError, graph.remove_vertex, "v0")
+        graph.remove_vertex("v3")
+        self.assertNotIn("v3", graph.layout)
+        # Adding a new isolated vertex and an incident index.
+        graph.add_vertex("w", (0.0, 1.0))
+        graph.add_index("e0w", SharedIndex(("v0", "w")))
+        self.assertAlmostEqual(graph.total_price(), 3.0, places=9)
+        # Public mappings are read-only views.
+        with self.assertRaises(TypeError):
+            graph.layout["v0"] = (9.0, 9.0)  # type: ignore[index]
+        with self.assertRaises(TypeError):
+            graph.indices["e01"] = SharedIndex(("v0", "v1"))  # type: ignore[index]
+
+    def test_incremental_validation(self):
+        graph = TensorGraph({"a": (0.0, 0.0)}, {})
+        with self.assertRaises(ValueError):
+            graph.add_index("e", SharedIndex(("a", "missing")))
+        with self.assertRaises(TypeError):
+            graph.add_index("e", ("a",))  # type: ignore[arg-type]
+        graph.add_index("only", SharedIndex(("a",)))
+        with self.assertRaises(ValueError):
+            graph.add_index("only", SharedIndex(("a",)))
+        with self.assertRaises(ValueError):
+            graph.remove_vertex("a")
+        with self.assertRaises(KeyError):
+            graph.remove_vertex("missing")
+        graph.remove_index("only")
+        with self.assertRaises(KeyError):
+            graph.move_vertex("missing", (0.0, 0.0))
+        with self.assertRaises(KeyError):
+            graph.remove_index("missing")
+        with self.assertRaises(ValueError):
+            graph.move_vertex("a", (math.inf, 0.0))
+        with self.assertRaises(ValueError):
+            graph.add_vertex("a", (0.0, 0.0))
+
 
 if __name__ == "__main__":
     unittest.main()

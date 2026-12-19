@@ -59,11 +59,14 @@ tri.hyperedges()          # 保留三方关联
 - `hyperedges()` / `binary_edges()`：保留超边/普通边；
 - `adjacency()` / `neighbors(v)` / `degree(v)` / `degree_sequence()`：只由二方指标导出的普通邻接；
 - `incidence()`：每个顶点附着于哪些指标。
+- `add_index(name, spec)` / `remove_index(name)`：增删指标并更新缓存与总价；
+- `add_vertex(name, point)` / `move_vertex(name, point)` / `remove_vertex(name)`：增删或移动顶点；移动顶点只重算与它关联的指标。
 
 ## 边界
 
 - 这是**带几何/标签装饰的图对象**，不是“ATG 价格本身变成完备图不变量”；
 - 只保存二方指标导出的普通邻接；三方以上指标保存在 `hyperedges()`，不自动展开成团；
 - 多个指标可以连接同一对顶点（多重边）；`adjacency()` 会合并邻接，但 `prices()` 仍按指标分别保留；
-- 目前每次调用都重新计算凸包/价格；增量缓存和增量凸包留作后续优化；
+- 价格按指标缓存；新增指标只算新指标，移动顶点只重算该顶点关联的指标。这是**按指标粒度的增量更新**，不是通用的动态凸包数据结构；被影响的指标仍会重新计算其凸包；
+- 公开的 `layout` / `indices` 是只读映射；请通过上面的增删/移动方法维护对象，避免缓存失效问题；
 - 这是 toy 实验，不声称与图同构、抽象图或一般张量网络有等价定理。

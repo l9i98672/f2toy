@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.27.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.28.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.27.0/
+PyPI：https://pypi.org/project/f2toy/0.28.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.27.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.28.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -32,7 +32,7 @@ GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.27.0
 - **自指代价层**：有限参考图的环代价、正负极性、自指程度 `degree` 与阈值接受判定（见 [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)）；
 - **语义自指实验**：经典二值真值方程的不可满足性与强 Kleene 三值最小不动点（见 [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)）；
 - **标签层**：\(\mathbb Z/n\mathbb Z\) 与仿射映射（五行循环等）；
-- **代价层**：平面布局上共享标签的凸包定价泛函；**极坐标代价测度** toy：向量值测度 `PolarCostMeasure`（点-原点代价与同心圆代价）；**带价格的张量图** toy：`TensorGraph` / `SharedIndex`，保留关联结构与按指标价格。
+- **代价层**：平面布局上共享标签的凸包定价泛函；**极坐标代价测度** toy：向量值测度 `PolarCostMeasure`（点-原点代价与同心圆代价）；**带价格的张量图** toy：`TensorGraph` / `SharedIndex`，保留关联结构与按指标价格，并缓存/增量更新指标价格。
 
 > 范围声明：这是数学 toy。它不声称与算术张量几何（ATG）、任何数论猜想或卜卦有实质关系；Hodge 层只有受限制的最小内核（见末尾）。所有结论都可用测试复算。
 >
@@ -63,7 +63,7 @@ python3 -m venv .venv
 ```
 
 - **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 127 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、6 个极坐标测度测试、5 个张量图测试）。没有 dev extra 时属性测试会跳过。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 129 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、6 个极坐标测度测试、7 个张量图测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 
@@ -95,7 +95,7 @@ tests/
   test_properties.py  5 个 Hypothesis 属性测试
   test_coverage_hardening.py  23 个覆盖加固/回归测试
   test_polar_measure.py  6 个极坐标测度测试
-  test_tensor_graph.py  5 个张量图测试
+  test_tensor_graph.py  7 个张量图测试
 docs/            MkDocs 文档站源
 benchmarks/      bench.py + baseline.json
 mkdocs.yml       MkDocs 站点配置
