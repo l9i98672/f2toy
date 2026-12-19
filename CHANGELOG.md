@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.31.0 — path/cycle/price monotonicity conjectures
+- Added third batch to `CONJECTURES.md`: path price triangle inequality, closed-cycle length >= 2*diameter, hyperedge price monotonicity under convex-hull inclusion, and shifted-circle average cost.
+- Added 3 tests (suite now 136; coverage remains 95%).
+
 ## 0.30.0 — structural query cache for TensorGraph
 - Cached `adjacency()`, `degree_sequence()`, `incidence()`, `binary_edges()` and `hyperedges()`; topology changes invalidate lazily and the next query rebuilds once.
 - Local 100-edge benchmark: `adjacency` 22.6 µs → 0.23 µs, `degree_sequence` 28.6 µs → 0.05 µs, `incidence` 15.4 µs → 0.24 µs (warm queries; returns copies where mutable).

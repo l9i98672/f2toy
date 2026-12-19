@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.30.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.31.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.30.0/
+PyPI：https://pypi.org/project/f2toy/0.31.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.30.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.31.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -63,7 +63,7 @@ python3 -m venv .venv
 ```
 
 - **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 133 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、8 个极坐标测度测试、9 个张量图测试）。没有 dev extra 时属性测试会跳过。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 136 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、9 个极坐标测度测试、11 个张量图测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 

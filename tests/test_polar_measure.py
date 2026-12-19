@@ -96,6 +96,19 @@ class TestPolarCostMeasure(unittest.TestCase):
         self.assertAlmostEqual(parabola.point_total(), exact, places=5)
         self.assertGreater(parabola.point_total(), 39.9)
 
+    def test_shifted_circle_average(self):
+        a = 1.5
+        circle = PolarCostMeasure(
+            lambda t: 2 * a * math.cos(t),
+            -math.pi / 2,
+            math.pi / 2,
+        )
+        self.assertAlmostEqual(circle.point_total(), 4 * a / math.pi, places=8)
+        self.assertAlmostEqual(circle.circle_total(), 4 * a, places=8)
+        self.assertAlmostEqual(
+            circle.circle_total(), math.pi * circle.point_total(), places=8
+        )
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             PolarCostMeasure(lambda t: 1.0, 0.0, 1.0, q=0)

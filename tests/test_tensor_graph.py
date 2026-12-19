@@ -236,6 +236,71 @@ class TestTensorGraph(unittest.TestCase):
         self.assertAlmostEqual(graph.total_price(), rebuilt.total_price(), places=12)
         self.assertEqual(graph.adjacency(), rebuilt.adjacency())
 
+    def test_path_triangle_inequality_and_cycle_diameter(self):
+        # Path: total price >= endpoint distance; equality for a monotone
+        # collinear path.
+        straight = TensorGraph(
+            layout={"a": (0.0, 0.0), "b": (1.0, 0.0), "c": (3.0, 0.0)},
+            indices={
+                "ab": SharedIndex(("a", "b")),
+                "bc": SharedIndex(("b", "c")),
+            },
+        )
+        self.assertAlmostEqual(straight.total_price(), 3.0, places=9)
+        self.assertAlmostEqual(
+            straight.total_price(),
+            math.dist(straight.layout["a"], straight.layout["c"]),
+            places=9,
+        )
+        backtracks = TensorGraph(
+            layout={"a": (0.0, 0.0), "b": (2.0, 0.0), "c": (1.0, 0.0)},
+            indices={
+                "ab": SharedIndex(("a", "b")),
+                "bc": SharedIndex(("b", "c")),
+            },
+        )
+        self.assertGreater(
+            backtracks.total_price(),
+            math.dist(backtracks.layout["a"], backtracks.layout["c"]),
+        )
+
+        # Closed cycle: total length >= 2 * diameter of the vertex set.
+        triangle = TensorGraph(
+            layout={"a": (0.0, 0.0), "b": (3.0, 0.0), "c": (0.0, 4.0)},
+            indices={
+                "ab": SharedIndex(("a", "b")),
+                "bc": SharedIndex(("b", "c")),
+                "ca": SharedIndex(("c", "a")),
+            },
+        )
+        points = list(triangle.layout.values())
+        diameter = max(
+            math.dist(points[i], points[j])
+            for i in range(len(points))
+            for j in range(i + 1, len(points))
+        )
+        self.assertAlmostEqual(triangle.total_price(), 12.0, places=9)
+        self.assertGreaterEqual(triangle.total_price(), 2 * diameter - 1e-12)
+
+    def test_hyperedge_price_monotonicity(self):
+        h = math.sqrt(3.0) / 2.0
+        layout = {"a": (0.0, 0.0), "b": (1.0, 0.0), "c": (0.5, h)}
+        base = TensorGraph(
+            layout=layout,
+            indices={"tri": SharedIndex(("a", "b", "c"))},
+        )
+        interior = TensorGraph(
+            layout={**layout, "p": (0.5, h / 3)},
+            indices={"tri": SharedIndex(("a", "b", "c", "p"))},
+        )
+        exterior = TensorGraph(
+            layout={**layout, "q": (2.0, 2.0)},
+            indices={"tri": SharedIndex(("a", "b", "c", "q"))},
+        )
+        self.assertAlmostEqual(base.total_price(), 1.5, places=9)
+        self.assertAlmostEqual(interior.total_price(), base.total_price(), places=9)
+        self.assertGreater(exterior.total_price(), base.total_price())
+
 
 if __name__ == "__main__":
     unittest.main()

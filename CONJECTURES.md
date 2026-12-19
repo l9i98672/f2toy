@@ -1,6 +1,6 @@
 # 猜想、证明与工具优化记录
 
-这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写第一批时测试 66 个（有限层核心另有 Lean 形式化）。第二批见文末，当前 main 测试 133 个。
+这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写第一批时测试 66 个（有限层核心另有 Lean 形式化）。第二、三批见文末，当前 main 测试 136 个。
 
 ## 1. 自指图：SCC 分解定理
 
@@ -238,3 +238,119 @@ r(\theta)=\frac{a(1-e^2)}{1+e\cos\theta},\qquad 0<e<1,
 - `remove_vertex`：仅允许孤立点，因此不影响任何指标价格。∎
 
 **测试.** `test_cache_and_incremental_updates` 检查每步更新后的单指标价格与总价；`test_cache_matches_rebuild_after_mutations` 在一串混合更新后与重新构造的 `TensorGraph` 比较 `prices()`、`total_price()` 和 `adjacency()`。
+
+## 第三批：路径、环与凸包
+
+### 11. 路径价格的下界
+
+**命题.** 设 \(v_0,\dots,v_m\in\mathbb R^2\)，每条路径边共享 1 bit。则路径总价
+
+\[
+L=\sum_{i=1}^m|v_i-v_{i-1}|
+\]
+
+满足
+
+\[
+L\ge |v_m-v_0|.
+\]
+
+等号成立当且仅当非零位移向量都沿着同一个方向（顶点按顺序落在一条直线上）。
+
+**证明.** 由三角不等式，
+
+\[
+|v_m-v_0|
+=\left|\sum_{i=1}^m(v_i-v_{i-1})\right|
+\le \sum_{i=1}^m|v_i-v_{i-1}|=L.
+\]
+
+欧氏空间中三角不等式取等当且仅当所有非零位移向量是非负倍数关系；也就是路径不回头地沿一条直线走。∎
+
+**测试.** `test_path_triangle_inequality_and_cycle_diameter` 检查直线单调路径取等，以及回头路径严格大于端点距离。
+
+### 12. 闭合环价格至少是直径的两倍
+
+**命题.** 设 \(v_0,v_1,\dots,v_m=v_0\) 是平面上的闭合多边形环，每条边 1 bit，边长为 \(|v_i-v_{i-1}|\)。令
+
+\[
+D=\max_{0\le i,j\le m}|v_i-v_j|
+\]
+
+为顶点集直径，则总价 \(L=\sum_i|v_i-v_{i-1}|\) 满足
+
+\[
+L\ge 2D.
+\]
+
+**证明.** 取达到直径的两个顶点 \(p,q\)，令 \(u\) 为从 \(p\) 指向 \(q\) 的单位向量，并令
+
+\[
+x_i=u\cdot v_i.
+\]
+
+因为环闭合，\(x_0=x_m\)。标量序列沿环从 \(x_0\) 到最小值再回到最大值再回到 \(x_0\)，总变差至少为
+
+\[
+2(\max_i x_i-\min_i x_i)\ge 2(x_q-x_p)=2D.
+\]
+
+而总变差不超过边的欧氏长度之和：
+
+\[
+2D
+\le \sum_i |x_i-x_{i-1}|
+\le \sum_i |u\cdot(v_i-v_{i-1})|
+\le \sum_i|v_i-v_{i-1}|=L.
+\]
+
+∎
+
+**测试.** `test_path_triangle_inequality_and_cycle_diameter` 对边长 \(3,4,5\) 的三角形检查 \(12\ge2\cdot5\)，并验证路径下界。
+
+### 13. 超边价格的包含单调性
+
+**命题.** 设 \(S\subseteq T\) 是有限点集，标签 bit 数 \(b\ge0\) 相同。则
+
+\[
+\operatorname{price}(S,b)\le\operatorname{price}(T,b).
+\]
+
+若新点都在 \(\operatorname{conv}(S)\) 内，则等号成立。
+
+**证明.** 记 \(K_S=\operatorname{conv}(S)\subseteq\operatorname{conv}(T)=K_T\)。对平面凸体 \(K\)，Cauchy 周长公式给出
+
+\[
+P(K)=\int_0^\pi w_K(\theta)\,d\theta,
+\qquad
+w_K(\theta)=\max_{x,y\in K}u_\theta\cdot(x-y).
+\]
+
+包含关系使每个方向的宽度 \(w_{K_S}(\theta)\le w_{K_T}(\theta)\)，故 \(P(K_S)\le P(K_T)\)。乘以 \(b/2\ge0\) 得价格单调性。若 \(T\subseteq K_S\)，则 \(K_T=K_S\)，周长相同，等号成立。∎
+
+**测试.** `test_hyperedge_price_monotonicity` 检查：单位等边三角形加入内部重心后价格不变；加入外部点后价格严格增大。
+
+### 14. 过原点圆环的平均代价
+
+**命题.** 对圆
+
+\[
+r(\theta)=2a\cos\theta,\qquad a>0,\qquad -\frac{\pi}{2}\le\theta\le\frac{\pi}{2},
+\]
+
+归一化角测度下（1 bit）
+
+\[
+\bar p_O=\frac{4a}{\pi},\qquad
+\bar p_C=4a.
+\]
+
+**证明.** 定义域长度为 \(\pi\)，且
+
+\[
+\int_{-\pi/2}^{\pi/2}2a\cos\theta\,d\theta=4a.
+\]
+
+所以 \(\bar p_O=4a/\pi\)。又 \(p_C=\pi p_O\)，故 \(\bar p_C=4a\)。∎
+
+**测试.** `test_shifted_circle_average` 对 \(a=1.5\) 验证 \(\bar p_O=4a/\pi\)、\(\bar p_C=4a\) 及 \(p_C=\pi p_O\)。
