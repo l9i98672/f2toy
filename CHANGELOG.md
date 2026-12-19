@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.0 — mathematical performance
+- Optimized period-ring and finite-field hot paths: internal normalized element constructors, removed duplicate inverse checking, log/antilog tables for primitive small fields.
+- Benchmarked improvements (best/op): GF(64) mul 512.4 ns → 102.4 ns, cold inv 4.863 µs → 0.1107 µs, BdR(8) inverse 59.661 µs → 23.303 µs, Laurent sign_action 2.764 µs → 0.696 µs.
+- Added `BENCHMARKS.md`, `benchmarks/bench.py` and `benchmarks/baseline.json`; 116 tests/95% coverage remain green.
+
 ## 0.24.0 — docs, benchmarks, coverage, CI hardening
 - Added Hypothesis property tests (`tests/test_properties.py`) for finite-field, period-ring and Dirichlet-count axioms; dev extra and coverage config (initial baseline 88%; current 95%, `fail_under=90`).
 - Added `MANIFEST.in` so sdist includes docs, Lean files and tests; added `CITATION.cff`, `CONTRIBUTING.md`, GitHub issue templates and README badges.

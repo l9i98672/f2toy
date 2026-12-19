@@ -111,6 +111,27 @@ class GF2Field:
         # Inverses are cached on demand so that larger degrees do not
         # require an O(4^d) multiplication table in memory.
         self._inv_cache: dict[int, int] = {}
+        self._exp: tuple[int, ...] | None = None
+        self._log: tuple[int, ...] | None = None
+        if 2 <= degree <= 12:
+            self._build_tables()
+
+    def _build_tables(self) -> None:
+        """Build log/antilog tables when x=2 generates the whole group."""
+        order = self.size - 1
+        log = [-1] * self.size
+        exp: list[int] = []
+        x = 1
+        for i in range(order):
+            if log[x] != -1:
+                return
+            exp.append(x)
+            log[x] = i
+            x = self._raw_mul(x, 2)
+        if x != 1 or any(v < 0 for v in log[1:]):
+            return
+        self._exp = tuple(exp)
+        self._log = tuple(log)
 
     def _raw_mul(self, a: int, b: int) -> int:
         return poly_mod(poly_mul(a, b), self.modulus)
@@ -143,6 +164,12 @@ class GF2Field:
     def mul(self, a: int, b: int) -> int:
         if not (0 <= a < self.size and 0 <= b < self.size):
             raise ValueError("element out of range")
+        if self._exp is not None:
+            if a == 0 or b == 0:
+                return 0
+            log = self._log
+            assert log is not None
+            return self._exp[(log[a] + log[b]) % (self.size - 1)]
         return self._raw_mul(a, b)
 
     def pow(self, a: int, n: int) -> int:
@@ -156,6 +183,10 @@ class GF2Field:
             if n == 0:
                 return 1
             return 0
+        if self._exp is not None:
+            log = self._log
+            assert log is not None
+            return self._exp[(log[a] * n) % (self.size - 1)]
         return self._raw_pow(a, n)
 
     def inv(self, a: int) -> int:
@@ -165,7 +196,12 @@ class GF2Field:
             raise ZeroDivisionError("zero has no inverse")
         out = self._inv_cache.get(a)
         if out is None:
-            out = self._raw_pow(a, self.size - 2)
+            if self._exp is not None:
+                log = self._log
+                assert log is not None
+                out = self._exp[(-log[a]) % (self.size - 1)]
+            else:
+                out = self._raw_pow(a, self.size - 2)
             self._inv_cache[a] = out
         return out
 

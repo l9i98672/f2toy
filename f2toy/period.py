@@ -22,7 +22,7 @@ class PeriodElement:
     __slots__ = ("coeffs", "ring")
 
     def __init__(self, ring: TruncatedBdRPlus, coeffs):
-        vals = [Fraction(c) for c in coeffs]
+        vals = [c if isinstance(c, Fraction) else Fraction(c) for c in coeffs]
         if len(vals) > ring.precision:
             raise ValueError("too many coefficients for precision")
         vals += [Fraction(0)] * (ring.precision - len(vals))
@@ -96,24 +96,31 @@ class TruncatedBdRPlus:
         self.one = self.element([1])
         # For N = 1 the ring is Q[t]/(t) = Q, so t is already 0.
         self.t = self.zero if precision == 1 else self.element([0, 1])
+        p_frac = Fraction(p)
+        self._p_powers = tuple(p_frac ** i for i in range(precision))
 
     def element(self, coeffs) -> PeriodElement:
         return PeriodElement(self, coeffs)
 
     def scalar(self, c) -> PeriodElement:
-        return self.element([Fraction(c)])
+        c = c if isinstance(c, Fraction) else Fraction(c)
+        return _fast_period(self, (c,) + (Fraction(0),) * (self.precision - 1))
 
     def add(self, a: PeriodElement, b: PeriodElement) -> PeriodElement:
         self._check(a, b)
-        return self.element([x + y for x, y in zip(a.coeffs, b.coeffs)])
+        return _fast_period(
+            self, tuple(x + y for x, y in zip(a.coeffs, b.coeffs))
+        )
 
     def sub(self, a: PeriodElement, b: PeriodElement) -> PeriodElement:
         self._check(a, b)
-        return self.element([x - y for x, y in zip(a.coeffs, b.coeffs)])
+        return _fast_period(
+            self, tuple(x - y for x, y in zip(a.coeffs, b.coeffs))
+        )
 
     def neg(self, a: PeriodElement) -> PeriodElement:
         self._check(a)
-        return self.element([-x for x in a.coeffs])
+        return _fast_period(self, tuple(-x for x in a.coeffs))
 
     def mul(self, a: PeriodElement, b: PeriodElement) -> PeriodElement:
         self._check(a, b)
@@ -127,7 +134,7 @@ class TruncatedBdRPlus:
                     break
                 if bj:
                     out[i + j] += ai * bj
-        return self.element(out)
+        return _fast_period(self, tuple(out))
 
     def pow(self, a: PeriodElement, n: int) -> PeriodElement:
         self._check(a)
@@ -156,10 +163,7 @@ class TruncatedBdRPlus:
             for i in range(1, k + 1):
                 s += a.coeffs[i] * inv[k - i]
             inv[k] = -s / a0
-        out = self.element(inv)
-        if self.mul(a, out) != self.one:
-            raise ArithmeticError("series inverse failed")
-        return out
+        return _fast_period(self, tuple(inv))
 
     def _check(self, *els):
         for el in els:
@@ -167,11 +171,15 @@ class TruncatedBdRPlus:
                 raise TypeError("element belongs to a different period ring")
 
     def t_power(self, k: int) -> PeriodElement:
+        if not isinstance(k, int):
+            raise ValueError("t_power expects an integer")
         if k < 0:
             raise ValueError("t_power expects k >= 0")
         if k >= self.precision:
             return self.zero
-        return self.element([0] * k + [1])
+        return _fast_period(
+            self, (Fraction(0),) * k + (Fraction(1),) + (Fraction(0),) * (self.precision - k - 1)
+        )
 
     def filtration_level(self, a: PeriodElement) -> int:
         """Smallest i with coefficient of t^i nonzero; precision for zero."""
@@ -193,14 +201,15 @@ class TruncatedBdRPlus:
         powers, no crystalline comparison).
         """
         self._check(a)
-        p = Fraction(self.p)
-        return self.element([c * (p ** i) for i, c in enumerate(a.coeffs)])
+        return _fast_period(
+            self, tuple(c * power for c, power in zip(a.coeffs, self._p_powers))
+        )
 
     def sign_action(self, a: PeriodElement) -> PeriodElement:
         """C2-action t -> -t on the truncated ring."""
         self._check(a)
-        return self.element(
-            [(-c if i % 2 else c) for i, c in enumerate(a.coeffs)]
+        return _fast_period(
+            self, tuple(-c if i % 2 else c for i, c in enumerate(a.coeffs))
         )
 
 
@@ -222,7 +231,7 @@ class LaurentPeriodElement:
                 raise ValueError("exponents must be integers") from exc
             if e != exp:
                 raise ValueError("exponents must be integers")
-            c = Fraction(coeff)
+            c = coeff if isinstance(coeff, Fraction) else Fraction(coeff)
             if c:
                 vals[e] = c
         self.ring = ring
@@ -296,7 +305,8 @@ class LaurentPeriodRing:
         return LaurentPeriodElement(self, terms)
 
     def scalar(self, c) -> LaurentPeriodElement:
-        return self.element({0: Fraction(c)})
+        c = c if isinstance(c, Fraction) else Fraction(c)
+        return _fast_laurent(self, {} if c == 0 else {0: c})
 
     def _check(self, *els):
         for el in els:
@@ -310,7 +320,7 @@ class LaurentPeriodRing:
             out[e] = out.get(e, Fraction(0)) + c
             if out[e] == 0:
                 del out[e]
-        return self.element(out)
+        return _fast_laurent(self, out)
 
     def sub(self, a: LaurentPeriodElement, b: LaurentPeriodElement) -> LaurentPeriodElement:
         self._check(a, b)
@@ -318,7 +328,7 @@ class LaurentPeriodRing:
 
     def neg(self, a: LaurentPeriodElement) -> LaurentPeriodElement:
         self._check(a)
-        return self.element({e: -c for e, c in a.terms.items()})
+        return _fast_laurent(self, {e: -c for e, c in a.terms.items()})
 
     def mul(self, a: LaurentPeriodElement, b: LaurentPeriodElement) -> LaurentPeriodElement:
         self._check(a, b)
@@ -327,7 +337,9 @@ class LaurentPeriodRing:
             for j, bj in b.terms.items():
                 e = i + j
                 out[e] = out.get(e, Fraction(0)) + ai * bj
-        return self.element(out)
+        return _fast_laurent(
+            self, {e: c for e, c in out.items() if c}
+        )
 
     def pow(self, a: LaurentPeriodElement, n: int) -> LaurentPeriodElement:
         self._check(a)
@@ -350,14 +362,16 @@ class LaurentPeriodRing:
                 "non-monomial Laurent polynomials are not units in Q[t,t^{-1}]"
             )
         (e, c), = a.terms.items()
-        return self.element({-e: Fraction(1) / c})
+        return _fast_laurent(self, {-e: Fraction(1) / c})
 
     def is_unit(self, a: LaurentPeriodElement) -> bool:
         self._check(a)
         return len(a.terms) == 1 and next(iter(a.terms.values())) != 0
 
     def t_power(self, k: int) -> LaurentPeriodElement:
-        return self.element({k: 1})
+        if not isinstance(k, int):
+            raise ValueError("t_power expects an integer")
+        return _fast_laurent(self, {k: Fraction(1)})
 
     def valuation(self, a: LaurentPeriodElement) -> int | None:
         self._check(a)
@@ -374,7 +388,8 @@ class LaurentPeriodRing:
     def sign_action(self, a: LaurentPeriodElement) -> LaurentPeriodElement:
         """C2-action t -> -t.  A toy finite group action, not a Galois action."""
         self._check(a)
-        return self.element(
+        return _fast_laurent(
+            self,
             {e: (-c if e % 2 else c) for e, c in a.terms.items()}
         )
 
@@ -382,4 +397,26 @@ class LaurentPeriodRing:
         """Toy Frobenius scaling t -> p*t, coefficients fixed."""
         self._check(a)
         p = Fraction(self.p)
-        return self.element({e: c * (p ** e) for e, c in a.terms.items()})
+        return _fast_laurent(
+            self, {e: c * (p ** e) for e, c in a.terms.items()}
+        )
+
+
+def _fast_period(
+    ring: TruncatedBdRPlus, coeffs: tuple[Fraction, ...]
+) -> PeriodElement:
+    """Internal constructor for already-normalized coefficients."""
+    el = object.__new__(PeriodElement)
+    el.ring = ring
+    el.coeffs = coeffs
+    return el
+
+
+def _fast_laurent(
+    ring: LaurentPeriodRing, terms: dict[int, Fraction]
+) -> LaurentPeriodElement:
+    """Internal constructor for already-normalized Laurent terms."""
+    el = object.__new__(LaurentPeriodElement)
+    el.ring = ring
+    el.terms = terms
+    return el
