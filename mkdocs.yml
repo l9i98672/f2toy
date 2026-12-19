@@ -1,0 +1,99 @@
+# MkDocs configuration for the f2toy documentation site.
+# Docs dependencies live in docs/requirements.txt and are NOT runtime or dev
+# dependencies of the f2toy package (see pyproject.toml).
+
+site_name: f2toy 文档
+site_url: https://l9i98672.github.io/f2toy/
+repo_url: https://github.com/l9i98672/f2toy
+repo_name: l9i98672/f2toy
+edit_uri: edit/main/docs/
+site_description: >-
+  f2toy：有限 F₂ 张量层、2 进算术、凸包代价与自指实验的 toy 工具包文档。
+copyright: MIT License · f2toy contributors
+strict: true
+
+theme:
+  name: material
+  language: zh
+  # Do not pull Google Fonts at view time; system fonts render Chinese fine.
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: 切换到深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: 切换到浅色模式
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+    - search.suggest
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+nav:
+  - 首页: index.md
+  - 安装: install.md
+  - 快速开始: quickstart.md
+  - 数学层:
+      - 总览与 toy 边界: math/index.md
+      - 有限层与域层: math/finite-fields.md
+      - 2 进、Hodge 与周期环: math/padic-hodge-period.md
+      - 阿贝尔、adéle 与代价: math/abelian-adelic-cost.md
+      - 软基础、自指与公理化: math/soft-selfref-truth.md
+  - API 与模块导览: api.md
+  - 外部参考测试: external-reference.md
+  - 贡献与发布: contributing.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/l9i98672/f2toy
+      name: f2toy on GitHub
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/f2toy/
+      name: f2toy on PyPI
+
+extra_javascript:
+  - path: javascripts/mathjax.js
+    type: module
+  - path: https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+    type: module
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      title: 目录
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.arithmatex:
+      generic: true

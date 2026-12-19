@@ -1,0 +1,5 @@
+# Documentation-site build dependencies. These are NOT runtime or dev
+# dependencies of the f2toy package; install them in a throwaway venv.
+mkdocs==1.6.1
+mkdocs-material==9.8.3
+pymdown-extensions==14.0

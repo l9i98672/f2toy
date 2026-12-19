@@ -126,12 +126,18 @@ class GF2Field:
         return out
 
     def add(self, a: int, b: int) -> int:
+        if not (0 <= a < self.size and 0 <= b < self.size):
+            raise ValueError("element out of range")
         return a ^ b
 
     def sub(self, a: int, b: int) -> int:
+        if not (0 <= a < self.size and 0 <= b < self.size):
+            raise ValueError("element out of range")
         return a ^ b
 
     def neg(self, a: int) -> int:
+        if not (0 <= a < self.size):
+            raise ValueError("element out of range")
         return a
 
     def mul(self, a: int, b: int) -> int:

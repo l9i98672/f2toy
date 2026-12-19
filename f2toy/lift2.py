@@ -96,7 +96,13 @@ class Z2Extension:
         self.degree = self.field.degree
         self.poly_mask = self.field.modulus
         self._sigma_alpha: Z2Element | None = None
-        self._alpha = self.element([0, 1] + [0] * (self.degree - 2)) if self.degree >= 2 else self.element([1])
+        # In degree 1 the only irreducible polynomial is x + 1, so x = -1
+        # in (Z/2^k)[x]/(x + 1); for k >= 2 this is not the same as 1.
+        self._alpha = (
+            self.element([0, 1] + [0] * (self.degree - 2))
+            if self.degree >= 2
+            else self.constant(-1)
+        )
 
     # ---------- basic ring operations ----------
     def element(self, coeffs) -> Z2Element:
@@ -228,12 +234,13 @@ class Z2Extension:
         """Return the Frobenius image of alpha = x.
 
         It is the unique root of f congruent to alpha^2 modulo 2, computed by
-        Hensel/Newton lifting from its reduction.
+        Hensel/Newton lifting from its reduction.  For degree 1 the ring is
+        Z/2^k and the Frobenius lift is the identity, so alpha maps to itself.
         """
         if self._sigma_alpha is not None:
             return self._sigma_alpha
         if self.degree < 2:
-            raise ValueError("Frobenius automorphism needs degree >= 2")
+            return self.alpha()
         alpha_mod2 = 0b10  # x
         alpha2_mod2 = self.field.mul(alpha_mod2, alpha_mod2)
         beta = self.lift_residue(alpha2_mod2)

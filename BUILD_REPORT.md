@@ -1,6 +1,6 @@
 # BUILD_REPORT — f2toy 0.23.0 打包 / 安装 / Lean 验证
 
-> **快照说明（最终整合时补）**：本报告记录的是 2026-12-17 约 22:45 的中间快照（当时 71 个测试、PEP 639 元数据升级前）。之后代码审计新增 13 个回归测试（共 **84** 个），又追加 4 个外部参考测试（发布时 **88** 个），当前 main 另有 5 个 Hypothesis 属性测试（共 **93** 个）；文档/元数据侧升级到 `setuptools>=77` 与 `license = "MIT"`，并重新构建验证（README、RELEASE_CHECKLIST.md 有最终记录）。本文件保留作过程审计；以 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 的最终状态为准。
+> **快照说明（最终整合时补）**：本报告记录的是 2026-12-17 约 22:45 的中间快照（当时 71 个测试、PEP 639 元数据升级前）。之后代码审计新增 13 个回归测试（共 **84** 个），又追加 4 个外部参考测试（发布时 **88** 个），当前 main 另有 5 个 Hypothesis 属性测试和 23 个覆盖加固测试（共 **116** 个）；文档/元数据侧升级到 `setuptools>=77` 与 `license = "MIT"`，并重新构建验证（README、RELEASE_CHECKLIST.md 有最终记录）。本文件保留作过程审计；以 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 的最终状态为准。
 
 - 日期：2026-12-17
 - 执行人：build-validate（共享任务 task-3）

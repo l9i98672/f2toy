@@ -9,15 +9,18 @@
 | 项目 | 结果 | 证据 / 命令 |
 |---|---|---|
 | 版本一致 | ✅ 0.23.0 | `f2toy/__init__.py`、`pyproject.toml`、`CHANGELOG.md` 最新条目、`f2toy --version` 四处一致 |
-| 测试 | ✅ 发布时 88，当前 main 93 | 发布 0.23.0 时为 88 个；之后新增 5 个 Hypothesis 属性测试，当前 `Ran 93 tests ... OK`（含 13 个回归、4 个 OEIS/UNB 外部参考、5 个属性测试；详见 [README.md](README.md)） |
+| 测试 | ✅ 发布时 88，当前 main 116 | 发布 0.23.0 时为 88 个；之后新增 5 个 Hypothesis 属性测试与 23 个覆盖加固测试，当前 `Ran 116 tests ... OK`（含 13 个回归、4 个 OEIS/UNB 外部参考、5 个属性测试；详见 [README.md](README.md)） |
 | 可编辑安装 | ✅ | 全新临时 venv 中 `pip install -e .` 成功；`pip show f2toy` 显示 `Version: 0.23.0`、`License-Expression: MIT` |
 | CLI | ✅ | `f2toy --version` 与 `python -m f2toy --version` 均输出 `f2toy 0.23.0`；`python -m f2toy --text` 正常打印摘要 |
 | README 示例 | ✅ | README“快速用法”Python 代码块整体执行，退出码 0 |
 | README 链接 | ✅ | 仓库内链接已改为 GitHub 绝对 URL；外部 OEIS/UNB 链接保留 |
 | 旧名残留 | ✅ | 旧名只出现在 README 更名说明、CHANGELOG 0.23.0，以及 PROVENANCE.md / PUBLIC_CHECK.md 的名称与来源记录 |
 | 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。发布时 sdist 尚未包含 `lean/` 与全部文档；后续已加 `MANIFEST.in`，当前 main 重新构建的 sdist 已确认包含 `lean/`、`CHANGELOG.md`、`CONTRIBUTING.md`、`CITATION.cff`、`tests/test_properties.py` |
-| 覆盖率和属性测试 | ✅ | Hypothesis 属性测试 5 个；`coverage run -m unittest discover -s tests` + `coverage report`：当前总覆盖率 88%，`fail_under=85` 通过 |
+| 覆盖率和属性测试 | ✅ | Hypothesis 属性测试 5 个；`coverage run -m unittest discover -s tests` + `coverage report`：当前总覆盖率 95%，`fail_under=90` 通过 |
 | 静态检查 | ✅ | `ruff check f2toy tests` 通过（E4/E7/E9/F/I）；`mypy f2toy` 通过（15 个源文件） |
+| 文档站 | ✅ 本地构建 | MkDocs Material + MathJax，11 个内容页；`mkdocs build --strict` 通过；GitHub Pages workflow 已备，需在仓库 Settings → Pages 选择 GitHub Actions |
+| Benchmark | ✅ | `benchmarks/bench.py` 9 项主基准 + 4 项辅助基准；结果与解读见 [BENCHMARKS.md](BENCHMARKS.md)；baseline.json 已脱敏 |
+| CI 加固 | ✅ | tests/publish action 固定到 commit SHA；Dependabot、SECURITY.md、PR 模板已加；actionlint 通过 |
 | CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 与 tag 上通过（含 `af424dd`，run 50092152297；Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
 | 发布 workflow | ✅ 已成功执行 | `.github/workflows/publish.yml` 在 tag `v0.23.0` 上运行成功（run 50092152321）：构建 wheel/sdist 并经 OIDC 上传 PyPI |
 | Lean | ✅ | Lean 4.36.0 + mathlib4 v4.36.0：`lake env lean ...\lean\F2Toy.lean` 无输出通过（exit 0，约 31 秒） |

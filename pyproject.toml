@@ -50,6 +50,7 @@ f2toy = "f2toy.demo:main"
 Homepage = "https://github.com/l9i98672/f2toy"
 Repository = "https://github.com/l9i98672/f2toy"
 Issues = "https://github.com/l9i98672/f2toy/issues"
+Documentation = "https://l9i98672.github.io/f2toy/"
 
 [tool.setuptools]
 packages = ["f2toy"]
@@ -75,7 +76,7 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-fail_under = 85
+fail_under = 90
 exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.:",

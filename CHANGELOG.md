@@ -1,10 +1,14 @@
 # Changelog
 
 ## Unreleased
-- Added Hypothesis property tests (`tests/test_properties.py`) for finite-field, period-ring and Dirichlet-count axioms; dev extra and coverage config (baseline 88%, `fail_under=85`).
+- Added Hypothesis property tests (`tests/test_properties.py`) for finite-field, period-ring and Dirichlet-count axioms; dev extra and coverage config (initial baseline 88%; current 95%, `fail_under=90`).
 - Added `MANIFEST.in` so sdist includes docs, Lean files and tests; added `CITATION.cff`, `CONTRIBUTING.md`, GitHub issue templates and README badges.
 - Added Ruff + mypy configuration, `py.typed` marker, and CI lint/type-check steps; fixed lint/type findings.
 - CI fix: use `coverage[toml]` so reading `pyproject.toml` works on Python 3.10 (stdlib `tomllib` is 3.11+).
+- Added MkDocs documentation site (11 pages, MathJax, GitHub Pages workflow) and README docs link.
+- Added standard-library benchmark suite and `BENCHMARKS.md` baseline.
+- Coverage hardening: 23 new tests, coverage 88% → 95%; fixed field range checks, degree-1 2-adic lift, and quotient_map validation.
+- CI security: pinned GitHub Actions to commit SHAs, added Dependabot, SECURITY.md and PR template.
 
 ## 0.23.0 — rename to f2toy
 - Renamed package/module/distribution/CLI/project directory from `f2net` to `f2toy` after public name collision check.

@@ -103,6 +103,6 @@ def sexagenary_ring() -> CyclicRing:
 
 def quotient_map(n: int, m: int):
     """Map Z/nZ -> Z/mZ when m divides n."""
-    if m <= 0 or n % m:
+    if n < 1 or m <= 0 or n % m:
         raise ValueError("m must divide n")
     return lambda x: x % m
