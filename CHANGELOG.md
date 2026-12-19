@@ -9,6 +9,7 @@
 - Added standard-library benchmark suite and `BENCHMARKS.md` baseline.
 - Coverage hardening: 23 new tests, coverage 88% → 95%; fixed field range checks, degree-1 2-adic lift, and quotient_map validation.
 - CI security: pinned GitHub Actions to commit SHAs, added Dependabot, SECURITY.md and PR template.
+- Enabled GitHub Pages docs site, created GitHub release `v0.23.0`, and set repository topics.
 
 ## 0.23.0 — rename to f2toy
 - Renamed package/module/distribution/CLI/project directory from `f2net` to `f2toy` after public name collision check.
