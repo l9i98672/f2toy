@@ -10,23 +10,30 @@ from f2toy import (
     PriceModel,
     QpFilteredPhiModule,
     RankOneUnramifiedFilteredPhiModule,
+    Reference,
+    SelfReferenceGraph,
+    UnitGroup,
     Z2Extension,
     affine_fixed_points,
     affine_monoid,
     crt,
+    divisors,
     generated_affine_monoid,
     generated_linear_monoid,
     price_bits,
     price_values,
+    primitive_character_count,
     solve_linear,
     unit_group,
 )
+from f2toy.adelic import log_height, vp
 from f2toy.hodge import (
     _integer,
     _mat_inv,
     _nullspace,
     _rational_roots,
 )
+from f2toy.soft import apply_letter, normal_form, words_up_to
 
 
 class TestFiniteCoverageGaps(unittest.TestCase):
@@ -166,6 +173,56 @@ class TestAbelianCostTruthCoverageGaps(unittest.TestCase):
             price_bits([], -1)
         with self.assertRaises(ValueError):
             model.total_mixed({"x": (["a"], 1, 2)})
+
+    def test_abelian_validation(self):
+        with self.assertRaises(ValueError):
+            divisors(0)
+        with self.assertRaises(TypeError):
+            divisors(2.5)
+        with self.assertRaises(ValueError):
+            primitive_character_count(1)
+        with self.assertRaises(ValueError):
+            UnitGroup(1)
+        with self.assertRaises(TypeError):
+            UnitGroup("5")
+
+
+class TestSoftAdelicSelfrefCoverageGaps(unittest.TestCase):
+    def test_soft_validation_and_word_enumeration(self):
+        with self.assertRaises(ValueError):
+            normal_form("rmx")
+        with self.assertRaises(ValueError):
+            apply_letter("0101011", "r")
+        with self.assertRaises(ValueError):
+            apply_letter("010101", "x")
+        words = words_up_to(2)
+        self.assertEqual(len(words), 7)
+        self.assertIn("", words)
+        self.assertIn("rm", words)
+        self.assertEqual(len(set(words)), 7)
+
+    def test_adelic_validation_and_log_height(self):
+        import math
+
+        self.assertEqual(log_height(0), 0.0)
+        self.assertAlmostEqual(log_height(Fraction(3, 4)), math.log(4.0))
+        with self.assertRaises(ZeroDivisionError):
+            vp(0, 2)
+        with self.assertRaises(ValueError):
+            vp(1, 1)
+
+    def test_selfref_validation_and_cache_hit(self):
+        with self.assertRaises(ValueError):
+            SelfReferenceGraph(["x"], {}, cycle_limit=-1)
+        with self.assertRaises(ValueError):
+            SelfReferenceGraph(["x", "x"], {})
+        with self.assertRaises(TypeError):
+            SelfReferenceGraph(["x"], {"x": ["not-a-ref"]})
+        graph = SelfReferenceGraph(
+            ["x"], {"x": [Reference("x", 1, negative=True)]}
+        )
+        self.assertTrue(graph.odd_negative_cycle_exists())
+        self.assertTrue(graph.odd_negative_cycle_exists())
 
 
 if __name__ == "__main__":

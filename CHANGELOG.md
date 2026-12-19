@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.0 — more coverage-gap tests (soft/adelic/selfref/abelian)
+- Added 4 more tests to tests/test_coverage_gaps.py: soft word enumeration/validation, adelic vp/log_height, selfref constructor/cache, abelian validation.
+- Suite now 226 tests, coverage 99%; adelic.py and soft.py now 100%, selfref.py 99%.
+
 ## 0.37.0 — coverage-gap regression tests
 - Added `tests/test_coverage_gaps.py` with 11 targeted tests for previously uncovered non-defensive paths: affine_fixed_points nonempty branch, LinearMap/AffineMap helpers, field fallback tables, hodge rational-root boundaries and _fil_dim, CRT degenerate moduli, Dirichlet character powers/inverse, PriceModel.total and validation.
 - Suite now 222 tests, coverage 98%; no runtime API changes.
