@@ -9,13 +9,14 @@
 | 项目 | 结果 | 证据 / 命令 |
 |---|---|---|
 | 版本一致 | ✅ 0.23.0 | `f2toy/__init__.py`、`pyproject.toml`、`CHANGELOG.md` 最新条目、`f2toy --version` 四处一致 |
-| 测试 | ✅ 88 个通过 | `python -m unittest discover -s tests -v` → `Ran 88 tests ... OK`（代码审计后新增 13 个回归测试，再加 4 个 OEIS/UNB 外部参考测试；详见 [README.md](README.md)） |
+| 测试 | ✅ 发布时 88，当前 main 93 | 发布 0.23.0 时为 88 个；之后新增 5 个 Hypothesis 属性测试，当前 `Ran 93 tests ... OK`（含 13 个回归、4 个 OEIS/UNB 外部参考、5 个属性测试；详见 [README.md](README.md)） |
 | 可编辑安装 | ✅ | 全新临时 venv 中 `pip install -e .` 成功；`pip show f2toy` 显示 `Version: 0.23.0`、`License-Expression: MIT` |
 | CLI | ✅ | `f2toy --version` 与 `python -m f2toy --version` 均输出 `f2toy 0.23.0`；`python -m f2toy --text` 正常打印摘要 |
 | README 示例 | ✅ | README“快速用法”Python 代码块整体执行，退出码 0 |
 | README 链接 | ✅ | 仓库内链接已改为 GitHub 绝对 URL；外部 OEIS/UNB 链接保留 |
 | 旧名残留 | ✅ | 旧名只出现在 README 更名说明、CHANGELOG 0.23.0，以及 PROVENANCE.md / PUBLIC_CHECK.md 的名称与来源记录 |
-| 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。构建快照时复制出去的测试跑出 `Ran 84 tests ... OK`；随后只追加了 `tests/test_external_reference.py`（不进 wheel），当前源码测试 88 个全部通过 |
+| 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。发布时 sdist 尚未包含 `lean/` 与全部文档；后续已加 `MANIFEST.in`，当前 main 重新构建的 sdist 已确认包含 `lean/`、`CHANGELOG.md`、`CONTRIBUTING.md`、`CITATION.cff`、`tests/test_properties.py` |
+| 覆盖率和属性测试 | ✅ | Hypothesis 属性测试 5 个；`coverage run -m unittest discover -s tests` + `coverage report`：当前总覆盖率 88%，`fail_under=85` 通过 |
 | CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 与 tag 上通过（含 `af424dd`，run 50092152297；Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
 | 发布 workflow | ✅ 已成功执行 | `.github/workflows/publish.yml` 在 tag `v0.23.0` 上运行成功（run 50092152321）：构建 wheel/sdist 并经 OIDC 上传 PyPI |
 | Lean | ✅ | Lean 4.36.0 + mathlib4 v4.36.0：`lake env lean ...\lean\F2Toy.lean` 无输出通过（exit 0，约 31 秒） |
@@ -33,7 +34,7 @@
 - [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
 - [ ] **sdist 内容**：sdist 目前主要包含 `README.md`、`LICENSE`、`pyproject.toml`、`f2toy/`、`tests/`（以及 setuptools 自动生成的元数据），不含 `lean/`、`CHANGELOG.md` 等文档。若要完整源码包，可加 `MANIFEST.in` 或 `[tool.setuptools]` 配置。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
-- [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 88 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
+- [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 main 共 93 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
 - [ ] **实测版本范围**：本地只实测了 Python 3.12.14；`requires-python = ">=3.10"` 的其余版本依赖 CI 或维护者本机补测。
 - [x] **发布工具/环境（本机）**：sing-box 代理已开启（127.0.0.1:1080 监听）；git push main/tag 均成功；PyPI Trusted Publisher 已配置；发布与全新环境安装均已验证。`gh` 仍未安装（不影响发布）。
 

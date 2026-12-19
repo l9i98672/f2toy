@@ -1,5 +1,10 @@
 # f2toy：有限 F₂ 张量层 + 2 进算术 + 凸包代价
 
+[![PyPI](https://img.shields.io/pypi/v/f2toy.svg)](https://pypi.org/project/f2toy/)
+[![Python](https://img.shields.io/pypi/pyversions/f2toy.svg)](https://pypi.org/project/f2toy/)
+[![tests](https://github.com/l9i98672/f2toy/actions/workflows/tests.yml/badge.svg)](https://github.com/l9i98672/f2toy/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/l9i98672/f2toy/blob/main/LICENSE)
+
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
 **状态：** 版本 0.23.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
@@ -37,7 +42,7 @@ Windows（PowerShell）：
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m unittest discover -s tests -v
 .venv\Scripts\python -m f2toy --text
 .venv\Scripts\f2toy.exe --version
@@ -47,14 +52,14 @@ Linux / macOS：
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install -e ".[dev]"
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m f2toy --text
 .venv/bin/f2toy --version
 ```
 
-- **安装**：`pip install -e .`（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)，无第三方运行依赖）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 88 个测试（其中 4 个是下方“外部参考测试”）。
+- **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`，用于属性测试和覆盖率（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 93 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 
@@ -80,6 +85,7 @@ f2toy/
 tests/
   test_f2toy.py  84 个主测试（含审计回归）
   test_external_reference.py  4 个外部参考测试
+  test_properties.py  5 个 Hypothesis 属性测试
 lean/
   F2Toy.lean   Lean 4 + Mathlib 有限层核心形式化
   README.md    Lean 编译说明与范围
@@ -97,12 +103,24 @@ RELEASE_CHECKLIST.md  发布前检查清单、本地验证与未决项
 PUBLIC_CHECK.md 公开名称与内容复查记录（审计过程文件）
 BUILD_REPORT.md 打包/安装/Lean 构建验证记录（审计过程文件，pyproject 升级前快照）
 LICENSE         MIT
+CONTRIBUTING.md 参与开发、测试与发布说明
+CITATION.cff    软件引用元数据
+MANIFEST.in     控制 sdist 包含的文档/Lean/测试文件
 pyproject.toml  可安装包与 `f2toy` 命令行入口
 .gitignore      忽略构建/缓存产物
 .github/
   workflows/tests.yml    GitHub Actions：Python 3.10–3.14 测试 + 安装/CLI 冒烟
   workflows/publish.yml  tag 触发：构建并用 PyPI Trusted Publishing 上传
 ```
+
+## 测试与覆盖率
+
+```bash
+python -m coverage run -m unittest discover -s tests
+python -m coverage report
+```
+
+`pyproject.toml` 配置了 branch coverage 和 `fail_under = 85`；当前本地基线为 **88%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
 
 ## 外部参考测试
 

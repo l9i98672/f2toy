@@ -12,6 +12,7 @@ build/
 .ruff_cache/
 .coverage
 .coverage.*
+.hypothesis/
 htmlcov/
 .tox/
 .nox/

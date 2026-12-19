@@ -34,6 +34,12 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+dev = [
+    "coverage>=7",
+    "hypothesis>=6",
+]
+
 [project.scripts]
 f2toy = "f2toy.demo:main"
 
@@ -44,3 +50,16 @@ Issues = "https://github.com/l9i98672/f2toy/issues"
 
 [tool.setuptools]
 packages = ["f2toy"]
+
+[tool.coverage.run]
+source = ["f2toy"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+]
