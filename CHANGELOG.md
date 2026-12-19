@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0 — closing benchmarks, docs audit fixes, sdist Lean config
+- Benchmarks expanded to 44 entries (26 primary + 18 auxiliary), adding 16 anchors/profile benchmarks; baseline resampled for 0.38.0/0.39.0 code.
+- Fixed final-audit doc inconsistencies (layout export notes, multianchor export note, coverage-gaps snapshot wording, quickstart 99%, Lean/Frobenius in docs/index).
+- MANIFEST.in now ships lean/lakefile.toml, lean/lean-toolchain, lean/lake-manifest.json so sdist can build Lean package.
+- Added FINAL_AUDIT.md; suite remains 226 tests, 99% coverage.
+
 ## 0.38.0 — more coverage-gap tests (soft/adelic/selfref/abelian)
 - Added 4 more tests to tests/test_coverage_gaps.py: soft word enumeration/validation, adelic vp/log_height, selfref constructor/cache, abelian validation.
 - Suite now 226 tests, coverage 99%; adelic.py and soft.py now 100%, selfref.py 99%.

@@ -350,7 +350,7 @@ value, point = numeric_single_free_min_price(graph, "x")
 # value ~= 3 + sqrt(3) ~= 4.732050807568877，point ~= 重心
 ```
 
-## 6. 导出建议与边界
+## 6. 导出与边界
 
 模块 `f2toy/layout_anchors.py` 的 `__all__` 是：
 
@@ -361,7 +361,7 @@ value, point = numeric_single_free_min_price(graph, "x")
 - `anchor_hull_lower_bound`
 - `numeric_single_free_min_price`
 
-本次任务没有修改 `f2toy/__init__.py`、版本号、`CHANGELOG.md`、`layout.py`、`polar.py` 和 `mkdocs.yml`；若要在顶层 `f2toy` 导出这些名字，或在文档导航加入本页，由 lead 在发布时统一处理。
+这些名字已从顶层 `f2toy` 导出，本页也已加入 MkDocs 数学层导航。
 
 边界与未解决的问题：
 

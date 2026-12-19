@@ -153,7 +153,7 @@ value, side = global_min_cut(complete)  # value = 3.0，side 是可塌缩的一�
 minimum_diameter_price(complete)         # 3.0
 ```
 
-这四个新函数目前位于 `f2toy.layout`，测试也从该模块导入；若要在顶层 `f2toy` 直接使用，在 `f2toy/__init__.py` 里导出 `anchored_hypergraph_min_cut`、`minimum_anchored_hypergraph_price`、`global_min_cut`、`minimum_diameter_price` 即可。
+这四个新函数和 `anchored_min_cut`、`minimum_anchored_price` 都已从顶层 `f2toy` 导出，共 6 个布局函数。
 
 ## 边界与未解问题
 

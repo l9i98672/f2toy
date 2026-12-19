@@ -17,9 +17,9 @@
 | 旧名残留 | ✅ | 旧名只出现在 README 更名说明、CHANGELOG 0.38.0，以及 PROVENANCE.md / PUBLIC_CHECK.md 的名称与来源记录 |
 | 构建产物 | ✅ | `python -m build` 成功生成 wheel + sdist；wheel 含 `f2toy/*.py` 与 `dist-info/licenses/LICENSE`，元数据有 `License-Expression: MIT`、`License-File: LICENSE`、`Requires-Python: >=3.10`；最终代码重建的 wheel 在全新 venv 中安装，导入/CLI 正常。发布时 sdist 尚未包含 `lean/` 与全部文档；后续已加 `MANIFEST.in`，当前 main 重新构建的 sdist 已确认包含 `lean/`、`CHANGELOG.md`、`CONTRIBUTING.md`、`CITATION.cff`、`tests/test_properties.py` |
 | 覆盖率和属性测试 | ✅ | Hypothesis 属性测试 5 个；`coverage run -m unittest discover -s tests` + `coverage report`：当前总覆盖率 95%，`fail_under=90` 通过 |
-| 静态检查 | ✅ | `ruff check f2toy tests` 通过（E4/E7/E9/F/I）；`mypy f2toy` 通过（15 个源文件） |
-| 文档站 | ✅ 已上线 | MkDocs Material + MathJax，11 个内容页；`mkdocs build --strict` 通过；GitHub Pages 已启用（Source: GitHub Actions），`https://l9i98672.github.io/f2toy/` 返回 HTTP 200，pages workflow 成功 |
-| Benchmark | ✅ | `benchmarks/bench.py` 9 项主基准 + 4 项辅助基准；结果与解读见 [BENCHMARKS.md](BENCHMARKS.md)；baseline.json 已脱敏 |
+| 静态检查 | ✅ | `ruff check f2toy tests` 通过（E4/E7/E9/F/I）；`mypy f2toy` 通过（20 个源文件） |
+| 文档站 | ✅ 已上线 | MkDocs Material + MathJax，16 个内容页；`mkdocs build --strict` 通过；GitHub Pages 已启用（Source: GitHub Actions），`https://l9i98672.github.io/f2toy/` 返回 HTTP 200，pages workflow 成功 |
+| Benchmark | ✅ | `benchmarks/bench.py` 44 项基准（26 主 + 18 辅）；结果与解读见 [BENCHMARKS.md](BENCHMARKS.md)；baseline.json 已脱敏 |
 | CI 加固 | ✅ | tests/publish action 固定到 commit SHA；Dependabot、SECURITY.md、PR 模板已加；actionlint 通过 |
 | CI 实跑 | ✅ | GitHub Actions `tests` 已在 `main` 与 tag 上通过（含 `d65e1f1`，run 50500186273；Python 3.10–3.14 矩阵、安装、测试、CLI 冒烟、compileall） |
 | 发布 workflow | ✅ 已成功执行 | `.github/workflows/publish.yml` 在 tag `v0.38.0` 上运行成功（run 50500186317）：构建 wheel/sdist 并经 OIDC 上传 PyPI |

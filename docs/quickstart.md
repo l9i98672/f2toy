@@ -179,7 +179,7 @@ $$
 
 ## 命令行：看完整报告
 
-默认输出完整 JSON 报告；`--text` 输出 0.38.0 的摘要如下（实际内容取决于版本与参数）：
+默认输出完整 JSON 报告；`--text` 输出 0.39.0 的摘要如下（实际内容取决于版本与参数）：
 
 ```text
 $ f2toy --text
@@ -214,5 +214,5 @@ python -m coverage report
 ```
 
 - 套件包含主测试、4 个外部参考测试与 5 个 Hypothesis 属性测试；测试总数随开发演进，以 `unittest` 实际输出为准。
-- `pyproject.toml` 配置了 branch coverage 和 `fail_under = 90`（当前本地覆盖率为 95%）；当前实际覆盖率以本地或 CI 输出为准。
+- `pyproject.toml` 配置了 branch coverage 和 `fail_under = 90`（当前本地覆盖率为 99%）；当前实际覆盖率以本地或 CI 输出为准。
 - 外部参考测试是离线快照，详见[外部参考测试](external-reference.md)。

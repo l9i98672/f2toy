@@ -7,5 +7,6 @@ include *.md
 include f2toy/py.typed
 recursive-include docs *
 recursive-include benchmarks *
-recursive-include lean *.lean *.md
+recursive-include lean *.lean *.md *.toml *.json
+include lean/lean-toolchain
 recursive-include tests *.py

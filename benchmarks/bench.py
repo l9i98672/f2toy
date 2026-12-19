@@ -48,14 +48,28 @@ from f2toy import (  # noqa: E402
     TruncatedBdRPlus,
     UnitGroup,
     Value,
+    anchor_hull_lower_bound,
     anchored_hypergraph_min_cut,
     anchored_min_cut,
     conj_expr,
+    connected_price_multiset,
     const,
+    cut_capacity,
+    cut_capacity_spectrum,
+    four_anchor_star_min_price,
+    four_anchor_star_minimizer,
     global_min_cut,
+    induced_price,
+    induced_price_multiset,
+    induced_price_profile,
     kleene_fixed_point,
     minimum_diameter_price,
     neg_expr,
+    numeric_single_free_min_price,
+    price_multiset,
+    subset_price_multiset,
+    three_anchor_star_min_price,
+    three_anchor_star_minimizer,
     var,
 )
 
@@ -67,6 +81,21 @@ POLAR_ELLIPSE_E = 0.6
 LAYOUT_MIN_CUT_EXPECTED = 5.0
 HYPERGRAPH_ANCHORED_CUT_EXPECTED = 2.0
 HYPERGRAPH_GLOBAL_CUT_EXPECTED = 2.0
+
+# Anchor triangles for three_anchor_star_min_price: an equilateral triangle
+# (Fermat point at the centroid), a scalene acute triangle (Fermat point from
+# barycentric weights) and a triangle with a 120-degree angle at the origin
+# (wide-angle vertex case).
+ANCHOR_EQUILATERAL = ((0.0, 0.0), (1.0, 0.0), (0.5, math.sqrt(3.0) / 2.0))
+ANCHOR_SCALENE = ((0.0, 0.0), (1.0, 0.0), (0.2, 0.7))
+ANCHOR_WIDE = ((0.0, 0.0), (1.0, 0.0), (-0.5, math.sqrt(3.0) / 2.0))
+# Strictly convex quadrilateral for four_anchor_star_min_price; the minimum is
+# the sum of the two diagonal lengths.
+ANCHOR_QUAD = ((0.0, 0.0), (2.0, 0.0), (1.5, 1.0), (0.0, 2.0))
+# Fixed anchors for make_hull_bound_graph(); the remaining two vertices are free.
+HULL_FIXED_ANCHORS = ("a", "b", "c")
+# A three-vertex subset of the layout graph used by the price_profile cases.
+PROFILE_SUBSET = ("s", "a", "b")
 
 # A tiny mixed truth system:
 # a -> TRUE, b -> a, c -> a AND b, liar -> NOT liar, teller -> teller.
@@ -490,6 +519,135 @@ def _layout_minimum_diameter_price_case() -> Callable[[], Any]:
     return lambda: minimum_diameter_price(graph)
 
 
+def make_hull_bound_graph() -> TensorGraph:
+    """Five-vertex mixed graph for the anchor-hull lower-bound benchmark.
+
+    ``a=(0,0)``, ``b=(2,0)``, ``c=(0,2)`` are the fixed anchors used by the
+    benchmark; ``d=(2,2)`` and ``x=(1,1)`` are free.  The ten indices mix plain
+    edges, three-party hyperedges, a singleton and a zero-width index.
+    """
+    layout = {
+        "a": (0.0, 0.0),
+        "b": (2.0, 0.0),
+        "c": (0.0, 2.0),
+        "d": (2.0, 2.0),
+        "x": (1.0, 1.0),
+    }
+    indices = {
+        "ab": SharedIndex(("a", "b"), bits=1.0),
+        "ac": SharedIndex(("a", "c"), bits=1.0),
+        "bc": SharedIndex(("b", "c"), bits=0.5),
+        "abc": SharedIndex(("a", "b", "c"), bits=1.5),
+        "acx": SharedIndex(("a", "c", "x"), bits=1.0),
+        "ax": SharedIndex(("a", "x"), bits=1.0),
+        "bx": SharedIndex(("b", "x"), bits=0.5),
+        "xd": SharedIndex(("x", "d"), bits=1.0),
+        "solo": SharedIndex(("b",), bits=4.0),
+        "zero": SharedIndex(("a", "c", "x"), bits=0.0),
+    }
+    return TensorGraph(layout, indices)
+
+
+def make_anchor_star_graph() -> TensorGraph:
+    """Four-vertex star: equilateral anchors ``a, b, c`` joined to a free ``x``."""
+    return TensorGraph(
+        layout={
+            "a": ANCHOR_EQUILATERAL[0],
+            "b": ANCHOR_EQUILATERAL[1],
+            "c": ANCHOR_EQUILATERAL[2],
+            "x": (0.2, 0.3),
+        },
+        indices={
+            "ax": SharedIndex(("a", "x")),
+            "bx": SharedIndex(("b", "x")),
+            "cx": SharedIndex(("c", "x")),
+        },
+    )
+
+
+def _anchor_three_star_equilateral_case() -> Callable[[], Any]:
+    anchors = ANCHOR_EQUILATERAL
+    return lambda: three_anchor_star_min_price(anchors)
+
+
+def _anchor_three_star_scalene_case() -> Callable[[], Any]:
+    anchors = ANCHOR_SCALENE
+    return lambda: three_anchor_star_min_price(anchors)
+
+
+def _anchor_three_star_wide_case() -> Callable[[], Any]:
+    anchors = ANCHOR_WIDE
+    return lambda: three_anchor_star_min_price(anchors)
+
+
+def _anchor_three_star_minimizer_case() -> Callable[[], Any]:
+    anchors = ANCHOR_SCALENE
+    return lambda: three_anchor_star_minimizer(anchors)
+
+
+def _anchor_four_star_min_price_case() -> Callable[[], Any]:
+    anchors = ANCHOR_QUAD
+    return lambda: four_anchor_star_min_price(anchors)
+
+
+def _anchor_four_star_minimizer_case() -> Callable[[], Any]:
+    anchors = ANCHOR_QUAD
+    return lambda: four_anchor_star_minimizer(anchors)
+
+
+def _anchor_hull_lower_bound_case() -> Callable[[], Any]:
+    graph = make_hull_bound_graph()
+    fixed = HULL_FIXED_ANCHORS
+    return lambda: anchor_hull_lower_bound(graph, fixed)
+
+
+def _anchor_numeric_single_free_case() -> Callable[[], Any]:
+    graph = make_anchor_star_graph()
+    return lambda: numeric_single_free_min_price(graph, "x")
+
+
+def _profile_price_multiset_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: price_multiset(graph)
+
+
+def _profile_subset_price_multiset_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: subset_price_multiset(graph)
+
+
+def _profile_cut_capacity_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    side = PROFILE_SUBSET
+    return lambda: cut_capacity(graph, side)
+
+
+def _profile_cut_capacity_spectrum_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: cut_capacity_spectrum(graph)
+
+
+def _profile_induced_price_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    subset = PROFILE_SUBSET
+    return lambda: induced_price(graph, subset)
+
+
+def _profile_induced_price_profile_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: induced_price_profile(graph)
+
+
+def _profile_induced_price_multiset_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: induced_price_multiset(graph)
+
+
+def _profile_connected_price_multiset_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: connected_price_multiset(graph)
+
+
 def build_cases() -> list[Benchmark]:
     specs = [
         (
@@ -744,6 +902,150 @@ def build_cases() -> list[Benchmark]:
             1,
             _layout_minimum_diameter_price_case,
         ),
+        (
+            "anchor_three_star_equilateral",
+            "three_anchor_star_min_price",
+            True,
+            "three_anchor_star_min_price(anchors): equilateral triangle of side 1, Fermat-point branch; exact minimum sqrt(3)",
+            "one three_anchor_star_min_price call",
+            1,
+            _anchor_three_star_equilateral_case,
+        ),
+        (
+            "anchor_three_star_scalene",
+            "three_anchor_star_min_price",
+            True,
+            "three_anchor_star_min_price(anchors): scalene acute triangle (0,0)-(1,0)-(0.2,0.7), Fermat-point branch",
+            "one three_anchor_star_min_price call",
+            1,
+            _anchor_three_star_scalene_case,
+        ),
+        (
+            "anchor_three_star_wide",
+            "three_anchor_star_min_price",
+            False,
+            "three_anchor_star_min_price(anchors): 120-degree angle at the origin, wide-angle vertex branch; exact minimum 2.0",
+            "one three_anchor_star_min_price call",
+            1,
+            _anchor_three_star_wide_case,
+        ),
+        (
+            "anchor_three_star_minimizer",
+            "three_anchor_star_minimizer",
+            False,
+            "three_anchor_star_minimizer(anchors): scalene acute triangle, Fermat point from barycentric weights",
+            "one three_anchor_star_minimizer call",
+            1,
+            _anchor_three_star_minimizer_case,
+        ),
+        (
+            "anchor_four_star_min_price",
+            "four_anchor_star_min_price",
+            True,
+            "four_anchor_star_min_price(anchors): irregular convex quadrilateral (0,0)-(2,0)-(1.5,1)-(0,2); minimum is the sum of its two diagonals",
+            "one four_anchor_star_min_price call",
+            1,
+            _anchor_four_star_min_price_case,
+        ),
+        (
+            "anchor_four_star_minimizer",
+            "four_anchor_star_minimizer",
+            False,
+            "four_anchor_star_minimizer(anchors): same convex quadrilateral, convex-hull ordering plus diagonal intersection",
+            "one four_anchor_star_minimizer call",
+            1,
+            _anchor_four_star_minimizer_case,
+        ),
+        (
+            "anchor_hull_lower_bound",
+            "anchor_hull_lower_bound",
+            True,
+            "anchor_hull_lower_bound(graph, ['a','b','c']): 5-vertex, 10-index mixed graph; anchors a,b,c fixed and x,d free",
+            "one anchor_hull_lower_bound call",
+            1,
+            _anchor_hull_lower_bound_case,
+        ),
+        (
+            "anchor_numeric_single_free",
+            "numeric_single_free_min_price",
+            False,
+            "numeric_single_free_min_price(star, 'x') on an equilateral 3-anchor star: default 60x60 nested ternary search",
+            "one numeric_single_free_min_price call (default iterations)",
+            1,
+            _anchor_numeric_single_free_case,
+        ),
+        (
+            "profile_price_multiset",
+            "price_multiset",
+            True,
+            "price_multiset(graph): sorted per-index prices of the 6-vertex, 10-edge weighted layout graph",
+            "one price_multiset call",
+            1,
+            _profile_price_multiset_case,
+        ),
+        (
+            "profile_subset_price_multiset",
+            "subset_price_multiset",
+            False,
+            "subset_price_multiset(graph): total prices of all 2**10 = 1024 index subsets of the same 6-vertex graph",
+            "one subset_price_multiset call",
+            1,
+            _profile_subset_price_multiset_case,
+        ),
+        (
+            "profile_cut_capacity",
+            "cut_capacity",
+            False,
+            "cut_capacity(graph, ['s','a','b']): capacity of one nontrivial cut of the 6-vertex layout graph (7.0)",
+            "one cut_capacity call",
+            1,
+            _profile_cut_capacity_case,
+        ),
+        (
+            "profile_cut_capacity_spectrum",
+            "cut_capacity_spectrum",
+            True,
+            "cut_capacity_spectrum(graph): all 2**5 - 1 = 31 unordered nontrivial cuts of the 6-vertex layout graph",
+            "one cut_capacity_spectrum call",
+            1,
+            _profile_cut_capacity_spectrum_case,
+        ),
+        (
+            "profile_induced_price",
+            "induced_price",
+            False,
+            "induced_price(graph, ['s','a','b']): total price of the induced subgraph on three vertices (5 + sqrt(2))",
+            "one induced_price call",
+            1,
+            _profile_induced_price_case,
+        ),
+        (
+            "profile_induced_price_profile",
+            "induced_price_profile",
+            True,
+            "induced_price_profile(graph): labelled S -> induced price for all 2**6 = 64 vertex subsets of the 6-vertex graph",
+            "one induced_price_profile call",
+            1,
+            _profile_induced_price_profile_case,
+        ),
+        (
+            "profile_induced_price_multiset",
+            "induced_price_multiset",
+            False,
+            "induced_price_multiset(graph): sorted induced prices over all 2**6 = 64 vertex subsets",
+            "one induced_price_multiset call",
+            1,
+            _profile_induced_price_multiset_case,
+        ),
+        (
+            "profile_connected_price_multiset",
+            "connected_price_multiset",
+            False,
+            "connected_price_multiset(graph): induced prices of the 50 nonempty connected vertex subsets (of 63) of the 6-vertex graph",
+            "one connected_price_multiset call",
+            1,
+            _profile_connected_price_multiset_case,
+        ),
     ]
     return [Benchmark(*spec) for spec in specs]
 
@@ -766,6 +1068,20 @@ def _cut_capacity(graph: TensorGraph, side: frozenset[str]) -> float:
         if any(party in side for party in spec.parties)
         and not all(party in side for party in spec.parties)
     )
+
+
+def _anchor_hull_price(points: list[tuple[float, float]], bits: float) -> float:
+    """Independent closed-form price of an anchor hull with two or three points."""
+    if len(points) < 2 or bits == 0.0:
+        return 0.0
+    if len(points) == 2:
+        return math.dist(points[0], points[1]) * bits
+    perimeter = (
+        math.dist(points[0], points[1])
+        + math.dist(points[1], points[2])
+        + math.dist(points[2], points[0])
+    )
+    return 0.5 * perimeter * bits
 
 
 def sanity_checks() -> dict[str, Any]:
@@ -1081,6 +1397,335 @@ def sanity_checks() -> dict[str, Any]:
         "collapsed hypergraph layout does not realize the diameter-1 minimum",
     )
 
+    # --- layout_anchors: three/four-anchor stars and the anchor-hull bound ---
+    eq_value = three_anchor_star_min_price(ANCHOR_EQUILATERAL)
+    _require(
+        math.isclose(eq_value, math.sqrt(3.0), rel_tol=1e-12, abs_tol=1e-12),
+        f"equilateral three-anchor star should be sqrt(3), got {eq_value}",
+    )
+    scalene_a = math.dist(ANCHOR_SCALENE[1], ANCHOR_SCALENE[2])
+    scalene_b = math.dist(ANCHOR_SCALENE[2], ANCHOR_SCALENE[0])
+    scalene_c = math.dist(ANCHOR_SCALENE[0], ANCHOR_SCALENE[1])
+    scalene_area = 0.5 * abs(
+        (ANCHOR_SCALENE[1][0] - ANCHOR_SCALENE[0][0])
+        * (ANCHOR_SCALENE[2][1] - ANCHOR_SCALENE[0][1])
+        - (ANCHOR_SCALENE[1][1] - ANCHOR_SCALENE[0][1])
+        * (ANCHOR_SCALENE[2][0] - ANCHOR_SCALENE[0][0])
+    )
+    scalene_expected = math.sqrt(
+        (
+            scalene_a**2
+            + scalene_b**2
+            + scalene_c**2
+            + 4.0 * math.sqrt(3.0) * scalene_area
+        )
+        / 2.0
+    )
+    scalene_value = three_anchor_star_min_price(ANCHOR_SCALENE)
+    _require(
+        math.isclose(scalene_value, scalene_expected, rel_tol=1e-12, abs_tol=1e-12),
+        f"scalene three-anchor star should be {scalene_expected}, got {scalene_value}",
+    )
+    scalene_point = three_anchor_star_minimizer(ANCHOR_SCALENE)
+    _require(
+        math.isclose(
+            sum(math.dist(scalene_point, anchor) for anchor in ANCHOR_SCALENE),
+            scalene_value,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        "three_anchor_star_minimizer does not realise three_anchor_star_min_price",
+    )
+    wide_value = three_anchor_star_min_price(ANCHOR_WIDE)
+    _require(
+        wide_value == 2.0
+        and three_anchor_star_minimizer(ANCHOR_WIDE) == ANCHOR_WIDE[0],
+        "a 120-degree three-anchor star should be 2.0 at the origin vertex, "
+        f"got {wide_value}",
+    )
+    quad_expected = math.dist(ANCHOR_QUAD[0], ANCHOR_QUAD[2]) + math.dist(
+        ANCHOR_QUAD[1], ANCHOR_QUAD[3]
+    )
+    quad_value = four_anchor_star_min_price(ANCHOR_QUAD)
+    _require(
+        math.isclose(quad_value, quad_expected, rel_tol=1e-12, abs_tol=1e-12),
+        "four-anchor quadrilateral star should be the diagonal sum "
+        f"{quad_expected}, got {quad_value}",
+    )
+    _require(
+        math.isclose(
+            four_anchor_star_min_price(tuple(reversed(ANCHOR_QUAD))),
+            quad_value,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        "four_anchor_star_min_price should not depend on the order of the anchors",
+    )
+    quad_point = four_anchor_star_minimizer(ANCHOR_QUAD)
+    _require(
+        math.isclose(
+            sum(math.dist(quad_point, anchor) for anchor in ANCHOR_QUAD),
+            quad_value,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        "four_anchor_star_minimizer does not realise four_anchor_star_min_price",
+    )
+    star_graph = make_anchor_star_graph()
+    numeric_value, numeric_point = numeric_single_free_min_price(star_graph, "x")
+    _require(
+        math.isclose(
+            numeric_value,
+            sum(math.dist(numeric_point, anchor) for anchor in ANCHOR_EQUILATERAL),
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        "numeric_single_free_min_price returned a value not attained by its point",
+    )
+    _require(
+        numeric_value >= eq_value - 1e-9
+        and math.isclose(numeric_value, eq_value, rel_tol=1e-6, abs_tol=1e-6),
+        "numeric single-free minimum should approximate sqrt(3) from above, "
+        f"got {numeric_value}",
+    )
+    hull_graph = make_hull_bound_graph()
+    hull_value = anchor_hull_lower_bound(hull_graph, HULL_FIXED_ANCHORS)
+    hull_fixed_set = frozenset(HULL_FIXED_ANCHORS)
+    hull_expected = math.fsum(
+        _anchor_hull_price(
+            [
+                hull_graph.layout[party]
+                for party in spec.parties
+                if party in hull_fixed_set
+            ],
+            spec.bits,
+        )
+        for spec in hull_graph.indices.values()
+    )
+    _require(
+        math.isclose(hull_value, hull_expected, rel_tol=1e-12, abs_tol=1e-12),
+        f"anchor_hull_lower_bound should be {hull_expected}, got {hull_value}",
+    )
+    hull_all_fixed = anchor_hull_lower_bound(hull_graph, tuple(hull_graph.layout))
+    _require(
+        math.isclose(
+            hull_all_fixed,
+            hull_graph.total_price(),
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        "fixing every vertex must make anchor_hull_lower_bound equal the total price",
+    )
+    _require(
+        hull_value <= hull_graph.total_price() + 1e-12,
+        "anchor_hull_lower_bound must not exceed the price of the current layout",
+    )
+    _require(
+        anchor_hull_lower_bound(hull_graph, ()) == 0.0,
+        "anchor_hull_lower_bound with no fixed vertices should be 0.0",
+    )
+
+    # --- price_profile on the 6-vertex, 10-edge weighted layout graph ---
+    profile_graph = make_layout_graph()
+    profile_vertices = list(profile_graph.layout)
+    profile_total = profile_graph.total_price()
+    profile_expected_total = 17.0 + 5.0 * math.sqrt(2.0)
+    _require(
+        len(profile_graph.layout) == 6
+        and len(profile_graph.indices) == 10
+        and all(len(spec.parties) == 2 for spec in profile_graph.indices.values()),
+        "price-profile fixture should have 6 vertices and 10 two-party indices",
+    )
+    _require(
+        math.isclose(
+            profile_total,
+            profile_expected_total,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        f"layout fixture total price should be 17 + 5*sqrt(2), got {profile_total}",
+    )
+    index_prices = price_multiset(profile_graph)
+    _require(
+        len(index_prices) == 10
+        and index_prices == tuple(sorted(index_prices))
+        and index_prices == tuple(sorted(profile_graph.prices().values())),
+        "price_multiset should be the sorted per-index prices of the fixture",
+    )
+    _require(
+        math.isclose(sum(index_prices), profile_total, rel_tol=1e-12, abs_tol=1e-12),
+        "price_multiset should sum to the total price",
+    )
+    subset_prices = subset_price_multiset(profile_graph)
+    independent_subset_prices = tuple(
+        sorted(
+            math.fsum(chosen)
+            for size in range(len(index_prices) + 1)
+            for chosen in itertools.combinations(index_prices, size)
+        )
+    )
+    _require(
+        len(subset_prices) == 2**10 == 1024
+        and len(independent_subset_prices) == len(subset_prices)
+        and all(
+            math.isclose(actual, expected, rel_tol=1e-12, abs_tol=1e-12)
+            for actual, expected in zip(subset_prices, independent_subset_prices)
+        ),
+        "subset_price_multiset does not match all subset sums of the price multiset",
+    )
+    _require(
+        subset_prices[0] == 0.0
+        and math.isclose(
+            subset_prices[-1], profile_total, rel_tol=1e-12, abs_tol=1e-12
+        )
+        and math.isclose(
+            math.fsum(subset_prices),
+            2 ** (len(index_prices) - 1) * profile_total,
+            rel_tol=1e-12,
+            abs_tol=1e-9,
+        ),
+        "subset_price_multiset extremes/sum do not match the subset-sum identities",
+    )
+    cut_value = cut_capacity(profile_graph, PROFILE_SUBSET)
+    _require(
+        math.isclose(cut_value, 7.0, rel_tol=1e-12, abs_tol=1e-12)
+        and math.isclose(
+            cut_value,
+            _cut_capacity(profile_graph, frozenset(PROFILE_SUBSET)),
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        f"cut_capacity on ['s','a','b'] should be 7.0, got {cut_value}",
+    )
+    spectrum = cut_capacity_spectrum(profile_graph)
+    profile_root = profile_vertices[0]
+    independent_spectrum = tuple(
+        sorted(
+            _cut_capacity(profile_graph, frozenset((profile_root, *chosen)))
+            for size in range(len(profile_vertices))
+            for chosen in itertools.combinations(profile_vertices[1:], size)
+            if size != len(profile_vertices) - 1
+        )
+    )
+    total_bit_weight = math.fsum(spec.bits for spec in profile_graph.indices.values())
+    global_cut_value, _global_cut_side = global_min_cut(profile_graph)
+    _require(
+        len(spectrum) == 2 ** (len(profile_vertices) - 1) - 1 == 31
+        and spectrum == tuple(sorted(spectrum))
+        and spectrum == independent_spectrum,
+        "cut_capacity_spectrum does not match brute-force cut enumeration",
+    )
+    _require(
+        spectrum[0] == 5.0
+        and math.isclose(spectrum[0], global_cut_value, rel_tol=1e-12, abs_tol=1e-12)
+        and spectrum[-1] == 17.0
+        and math.isclose(
+            math.fsum(spectrum),
+            2 ** (len(profile_vertices) - 2) * total_bit_weight,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        "unexpected cut-capacity spectrum extremes/sum: "
+        f"{spectrum[0]}..{spectrum[-1]}",
+    )
+    moved_profile_graph = TensorGraph(
+        {vertex: (0.0, 0.0) for vertex in profile_vertices}, profile_graph.indices
+    )
+    _require(
+        cut_capacity_spectrum(moved_profile_graph) == spectrum,
+        "cut_capacity_spectrum must not depend on vertex positions",
+    )
+    induced_value = induced_price(profile_graph, PROFILE_SUBSET)
+    expected_induced = 5.0 + math.sqrt(2.0)
+    _require(
+        math.isclose(induced_value, expected_induced, rel_tol=1e-12, abs_tol=1e-12)
+        and induced_price(profile_graph, []) == 0.0,
+        f"induced_price on ['s','a','b'] should be 5 + sqrt(2), got {induced_value}",
+    )
+    profile = induced_price_profile(profile_graph)
+    _require(
+        len(profile) == 2 ** len(profile_vertices) == 64
+        and all(isinstance(key, frozenset) for key in profile)
+        and profile[frozenset()] == 0.0
+        and math.isclose(
+            profile[frozenset(profile_vertices)],
+            profile_total,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        )
+        and math.isclose(
+            profile[frozenset(PROFILE_SUBSET)],
+            induced_value,
+            rel_tol=1e-12,
+            abs_tol=1e-12,
+        ),
+        "induced_price_profile has the wrong keys or endpoint values",
+    )
+    party_prices: dict[frozenset[str], float] = {}
+    for name, spec in profile_graph.indices.items():
+        key = frozenset(spec.parties)
+        party_prices[key] = party_prices.get(key, 0.0) + profile_graph.prices()[name]
+    for subset, value in profile.items():
+        zeta_value = math.fsum(
+            price for party_set, price in party_prices.items() if party_set <= subset
+        )
+        _require(
+            math.isclose(value, zeta_value, rel_tol=1e-12, abs_tol=1e-12),
+            f"induced_price_profile value for {set(subset)} disagrees with the zeta sum",
+        )
+    _require(
+        all(
+            profile[small] <= profile[large] + 1e-12
+            for small in profile
+            for large in profile
+            if small <= large
+        ),
+        "induced prices must be monotone under vertex-set inclusion",
+    )
+    induced_multiset = induced_price_multiset(profile_graph)
+    _require(
+        induced_multiset == tuple(sorted(profile.values()))
+        and len(induced_multiset) == 64
+        and induced_multiset[0] == 0.0
+        and math.isclose(
+            induced_multiset[-1], profile_total, rel_tol=1e-12, abs_tol=1e-12
+        ),
+        "induced_price_multiset should be the sorted induced_price_profile values",
+    )
+    connected_multiset = connected_price_multiset(profile_graph)
+    adjacency = profile_graph.adjacency()
+    independent_connected: list[float] = []
+    for size in range(1, len(profile_vertices) + 1):
+        for chosen in itertools.combinations(profile_vertices, size):
+            chosen_set = set(chosen)
+            reached = {chosen[0]}
+            frontier = [chosen[0]]
+            while frontier:
+                vertex = frontier.pop()
+                for neighbour in adjacency[vertex]:
+                    if neighbour in chosen_set and neighbour not in reached:
+                        reached.add(neighbour)
+                        frontier.append(neighbour)
+            if reached != chosen_set:
+                continue
+            independent_connected.append(
+                math.fsum(
+                    profile_graph.prices()[name]
+                    for name, spec in profile_graph.indices.items()
+                    if all(party in chosen_set for party in spec.parties)
+                )
+            )
+    connected_expected = tuple(sorted(independent_connected))
+    _require(
+        connected_multiset == connected_expected
+        and len(connected_multiset) == 50
+        and connected_multiset[0] == 0.0
+        and math.isclose(
+            connected_multiset[-1], profile_total, rel_tol=1e-12, abs_tol=1e-12
+        ),
+        "connected_price_multiset does not match the brute-force connected subsets",
+    )
+
     return {
         "gf2field6_all_nonzero_inverses": True,
         "bdr8_inverse_roundtrip": True,
@@ -1102,6 +1747,22 @@ def sanity_checks() -> dict[str, Any]:
         "layout_anchored_hypergraph_cut_value": hyper_anchor_value,
         "layout_global_cut_value": global_value,
         "layout_minimum_diameter_price": diameter_value,
+        "anchor_three_star_equilateral_value": eq_value,
+        "anchor_three_star_scalene_value": scalene_value,
+        "anchor_three_star_wide_value": wide_value,
+        "anchor_four_star_quad_value": quad_value,
+        "anchor_numeric_single_free_value": numeric_value,
+        "anchor_hull_lower_bound_value": hull_value,
+        "profile_index_count": len(index_prices),
+        "profile_total_price": profile_total,
+        "profile_subset_price_multiset_size": len(subset_prices),
+        "profile_cut_capacity_value": cut_value,
+        "profile_cut_capacity_spectrum_size": len(spectrum),
+        "profile_min_cut_value": spectrum[0],
+        "profile_max_cut_value": spectrum[-1],
+        "profile_induced_price_value": induced_value,
+        "profile_induced_price_profile_size": len(profile),
+        "profile_connected_price_multiset_size": len(connected_multiset),
     }
 
 
