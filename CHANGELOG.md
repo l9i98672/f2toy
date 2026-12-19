@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.41.0 — exhaustive price-family research
+- Added PRICE_FAMILY_EXHAUSTIVE.md: all unlabeled simple graphs up to n=7 have distinct induced/connected price multisets; cut spectrum first collides at n=5; trees distinguish up to n=9, first collision at n=10 (one pair), n=11 has 3/4 collision pairs.
+- Added research summary to docs/math/price-profile.md; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.40.0 — Lean CI enabled and first green run
 - Added `.github/workflows/lean.yml` (paths on lean/**, pinned actions/checkout, elan toolchain install, mathlib cache get, lake build; timeout 60 min).
 - GitHub Actions run 50501748596 succeeded: mathlib cache download/decompress ~2 min, lake build completed 4213 jobs; Lean 23 theorems now covered by CI.

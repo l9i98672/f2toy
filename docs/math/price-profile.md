@@ -200,3 +200,10 @@ induced_price(path, ["v0", "v1", "v2"])  # 2.0
 - **规模。** `cut_capacity_spectrum` 有 \(2^{n-1}-1\) 项，`induced_price_profile` / `induced_price_multiset` 有 \(2^n\) 项，`connected_price_multiset` 最多 \(2^n-1\) 项，`subset_price_multiset` 有 \(2^{|I|}\) 项：都是小图枚举 toy，只适合顶点数、指标数较小的图。
 - **浮点。** 谱和多重集按精确浮点值排序比较；示例和测试特意选整数 / 二进制友好坐标，使期望值精确。若坐标来自一般浮点运算，跨布局、跨实现比较时应自行加容差。
 - **不涉及** 图同构算法、规范标签、按规模压缩的哈希、近似谱或一般超图的完整分类；也不涉及 ATG 的一般定理。割谱的树定理是标准的初等事实，这里只是把它放进 toy 并核对实现。
+
+
+## 6. 穷举证据（2026-12-19 研究补充）
+
+在单位边价的简单图上，用 NetworkX 图册穷举所有顶点数 \(n\le7\) 的简单图（1+2+4+11+34+156+1044 个），induced_price_multiset 与 connected_price_multiset 都没有发现碰撞；割容量谱在 \(n=5\) 已经碰撞（三角形加悬挂边 vs 三角形加不相交边）。
+
+对树穷举到 \(n=11\)：\(n\le9\) 诱导/连通多重集都无碰撞；\(n=10\) 首次出现碰撞（106 棵树只有 105 个不同诱导多重集）；\(n=11\) 有 3 对/4 对碰撞。详见 [PRICE_FAMILY_EXHAUSTIVE.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_EXHAUSTIVE.md)。
