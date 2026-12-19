@@ -56,10 +56,10 @@
 
 ## 4. 机器检查的有限层公理化（Lean 4 + Mathlib）
 
-`lean/F2Toy.lean` 给出了有限层核心的形式化（不是全文，只覆盖状态、`rho`、`mu`、六个正常形映射、闭包、互异和生成性）：
+`lean/F2Toy.lean` 给出了有限层核心的形式化（不是全文，覆盖状态、`rho`、`mu`、六个正常形映射、闭包、互异、生成性，以及幂等元、可逆元、仿射闭包）；`lean/Frobenius.lean` 另外形式化了 Frobenius 阶与固定子域大小：
 
 - `State = Fin 6 → Bool`；`rho` 为反序，`mu` 为复制映射；
 - `six_closed`、`six_distinct`、`word_into_six`、`six_into_word`；
 - 汇总定理 `finite_layer_exactly_six`。
 
-已在 Lean 4.36.0 + mathlib4 v4.36.0 中编译通过（`lake env lean lean/F2Toy.lean` 无输出）。证明只使用 Lean/Mathlib 的标准定义与策略，没有新增公理。其余层（域、2 进、Hodge、abelian、selfref、truth）还没有进入 Lean；它们的证明仍是手写 + 测试。
+已在 Lean 4.36.0 + mathlib4 v4.36.0 中编译通过（`F2Toy.lean`、`Frobenius.lean` 均无输出；`lake build` 通过）。证明只使用 Lean/Mathlib 的标准定义与策略，没有新增公理。其余未覆盖部分（2 进、Hodge、abelian、selfref、truth 等）还没有进入 Lean；域层目前只形式化了 Frobenius 阶与固定点数。

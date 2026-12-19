@@ -15,7 +15,7 @@ conjectures, or divination.  It is a self-contained mathematical toy that can
 be used, tested and extended.
 """
 
-__version__ = "0.35.0"
+__version__ = "0.36.0"
 
 from .abelian import (
     DirichletCharacter,
@@ -82,6 +82,14 @@ from .layout import (
     minimum_anchored_price,
     minimum_diameter_price,
 )
+from .layout_anchors import (
+    anchor_hull_lower_bound,
+    four_anchor_star_min_price,
+    four_anchor_star_minimizer,
+    numeric_single_free_min_price,
+    three_anchor_star_min_price,
+    three_anchor_star_minimizer,
+)
 from .lift2 import Z2Element, Z2Extension
 from .period import (
     LaurentPeriodElement,
@@ -90,6 +98,16 @@ from .period import (
     TruncatedBdRPlus,
 )
 from .polar import PolarCostMeasure
+from .price_profile import (
+    connected_price_multiset,
+    cut_capacity,
+    cut_capacity_spectrum,
+    induced_price,
+    induced_price_multiset,
+    induced_price_profile,
+    price_multiset,
+    subset_price_multiset,
+)
 from .selfref import Cycle, Reference, SelfReferenceGraph
 from .soft import (
     NORMAL_FORMS,
@@ -199,4 +217,18 @@ __all__ = [
     "var",
     "vp",
     "vp_fraction",
+    "anchor_hull_lower_bound",
+    "four_anchor_star_min_price",
+    "four_anchor_star_minimizer",
+    "numeric_single_free_min_price",
+    "three_anchor_star_min_price",
+    "three_anchor_star_minimizer",
+    "connected_price_multiset",
+    "cut_capacity",
+    "cut_capacity_spectrum",
+    "induced_price",
+    "induced_price_multiset",
+    "induced_price_profile",
+    "price_multiset",
+    "subset_price_multiset",
 ]

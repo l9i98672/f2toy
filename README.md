@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.35.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.36.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.35.0/
+PyPI：https://pypi.org/project/f2toy/0.36.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.35.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.36.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -32,7 +32,7 @@ GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.35.0
 - **自指代价层**：有限参考图的环代价、正负极性、自指程度 `degree` 与阈值接受判定（见 [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)）；
 - **语义自指实验**：经典二值真值方程的不可满足性与强 Kleene 三值最小不动点（见 [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)）；
 - **标签层**：\(\mathbb Z/n\mathbb Z\) 与仿射映射（五行循环等）；
-- **代价层**：平面布局上共享标签的凸包定价泛函；**极坐标代价测度** toy：向量值测度 `PolarCostMeasure`（点-原点代价与同心圆代价），支持角测度与弧长测度；**带价格的张量图** toy：`TensorGraph` / `SharedIndex`，保留关联结构与按指标价格，并缓存/增量更新指标价格与结构查询；**最小布局**：固定两点/超图/直径归一化下的最小总价等于相应最小割。
+- **代价层**：平面布局上共享标签的凸包定价泛函；**极坐标代价测度** toy：向量值测度 `PolarCostMeasure`（点-原点代价与同心圆代价），支持角测度与弧长测度；**带价格的张量图** toy：`TensorGraph` / `SharedIndex`，保留关联结构与按指标价格，并缓存/增量更新指标价格与结构查询；**最小布局**：固定两点/超图/直径归一化下的最小总价等于相应最小割；**多锚点**：三/四锚点 Fermat–Weber 特例、锚点凸包下界与数值 toy；**图的价格族**：逐指标/子集/割谱/诱导价格剖面及不可区分树反例。
 
 > 范围声明：这是数学 toy。它不声称与算术张量几何（ATG）、任何数论猜想或卜卦有实质关系；Hodge 层只有受限制的最小内核（见末尾）。所有结论都可用测试复算。
 >
@@ -63,7 +63,7 @@ python3 -m venv .venv
 ```
 
 - **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 161 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试）。没有 dev extra 时属性测试会跳过。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 211 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试、19 个多锚点布局测试、31 个价格族测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 
@@ -82,6 +82,8 @@ f2toy/
   polar.py     PolarCostMeasure：极坐标径向代价向量值测度
   tensor_graph.py  TensorGraph、SharedIndex：保留关联结构的带价格张量图
   layout.py     anchored_min_cut、超图最小割、全局/直径归一化最小布局
+  layout_anchors.py  三/四锚点 Fermat–Weber 特例、锚点凸包下界、数值 toy
+  price_profile.py   价格多重集、割容量谱、诱导价格剖面
   abelian.py   factorint、crt、UnitGroup、DirichletCharacter、cyclotomic_data
   adelic.py    有理局部绝对值、乘积公式、高度与局部高度公式
   soft.py      有限词重写、正常形与状态观测（软基础试验）
@@ -98,21 +100,28 @@ tests/
   test_polar_measure.py  20 个极坐标测度测试
   test_tensor_graph.py  11 个张量图测试
   test_layout.py  14 个最小布局测试
+  test_layout_anchors.py  19 个多锚点布局测试
+  test_price_profile.py  31 个价格族测试
 LAYOUT_RESEARCH.md 布局最小化研究笔记（证明、边界、未解问题）
+MULTIANCHOR_RESEARCH.md 多锚点最小布局研究笔记
+PRICE_PROFILE_RESEARCH.md 价格族研究笔记
 docs/            MkDocs 文档站源
 benchmarks/      bench.py + baseline.json
 mkdocs.yml       MkDocs 站点配置
 BENCHMARKS.md    benchmark 基线记录
 lean/
-  F2Toy.lean   Lean 4 + Mathlib 有限层核心形式化
+  F2Toy.lean   Lean 4 + Mathlib 有限层核心（含幂等元/可逆元/仿射闭包）
+  Frobenius.lean  Frobenius 阶与固定子域定理
+  lakefile.toml / lean-toolchain / lake-manifest.json  Lake 包配置
   README.md    Lean 编译说明与范围
+LEAN_NEXT_STEPS.md  Lean CI 可行性、草案与风险
 README.md        本文件
 NOTES.md        一个小猜想的猜想—计算—证明记录
 SOFT.md         软基础：规则簿 + 正常形 + 有限观测
 SELFREF.md      自指程度作为代价：有限图模型与阈值
 AXIOMS.md       两次公理化尝试：等式理论、二阶/固定点图理论、语义边界
 TRUTH.md        语义自指实验：经典矛盾 vs 强 Kleene 部分模型
-CONJECTURES.md  猜想、证明与工具优化记录（四批）
+CONJECTURES.md  猜想、证明与工具优化记录（八批，30 条）
 PROOF_LEDGER.md 证明台账：证明位置、验证方式与范围边界
 PERIOD.md       截断周期环 toy Q[t]/(t^N) 的范围与边界
 CHANGELOG.md    版本变更记录
@@ -141,7 +150,7 @@ python -m coverage run -m unittest discover -s tests
 python -m coverage report
 ```
 
-`pyproject.toml` 配置了 Ruff（E4/E7/E9/F/I）、mypy、branch coverage 和 `fail_under = 90`；当前本地基线为 **95%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
+`pyproject.toml` 配置了 Ruff（E4/E7/E9/F/I）、mypy、branch coverage 和 `fail_under = 90`；当前本地基线为 **96%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
 
 ## 外部参考测试
 
@@ -270,8 +279,8 @@ m.total_mixed({                  # 混合宽度访问结构
 ## 公理化 / 形式化状态
 
 - [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md)：等式理论（六元幺半群）、二阶/最小固定点图理论、语义自指的经典不可能性/部分语义实验。
-- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心（`rho`, `mu`, 六个正常形映射、闭包、互异、生成性）。
-- 其余层（2 进、Hodge、abelian、adelic、soft、selfref、truth、period）目前只有手写证明 + 测试，尚未进入 Lean。
+- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心，另含幂等元、可逆元、仿射闭包与参数唯一性；[lean/Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean) 形式化了 Frobenius 阶与固定子域定理。
+- 其余未覆盖部分（2 进、Hodge、abelian、adelic、soft、selfref、truth、period、polar、tensor_graph、layout）目前只有手写证明 + 测试；域层只形式化了 Frobenius 阶/固定点数。Lean 尚未进入 CI，可行性见 [LEAN_NEXT_STEPS.md](https://github.com/l9i98672/f2toy/blob/main/LEAN_NEXT_STEPS.md)。
 
 ## 小定理
 

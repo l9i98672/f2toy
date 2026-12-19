@@ -56,6 +56,8 @@ nav:
       - 极坐标代价测度: math/polar-measure.md
       - 带价格的张量图: math/tensor-graph.md
       - 固定两点的最小布局: math/layout.md
+      - 多锚点最小布局: math/layout-multianchor.md
+      - 图的价格族: math/price-profile.md
       - 软基础、自指与公理化: math/soft-selfref-truth.md
   - API 与模块导览: api.md
   - 外部参考测试: external-reference.md

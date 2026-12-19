@@ -1,12 +1,12 @@
 # API 与模块导览
 
-本页是 `f2toy 0.35.0` 的公共 API 速查。所有模块都可以 `from f2toy.<模块> import ...`；多数常用名字同时从顶层
-`from f2toy import ...` 导出（当前 83 个，列在下表）。各层的数学含义和边界在"数学层"各页，本页只讲"有什么、怎么调"。
+本页是 `f2toy 0.36.0` 的公共 API 速查。所有模块都可以 `from f2toy.<模块> import ...`；多数常用名字同时从顶层
+`from f2toy import ...` 导出（当前 97 个，列在下表）。各层的数学含义和边界在"数学层"各页，本页只讲"有什么、怎么调"。
 
 没有第三方运行依赖；包带 `py.typed`（PEP 561）。输入校验较严格：非法参数通常抛 `ValueError`，
 把属于别的环/域的对象混用会抛 `TypeError`。
 
-## 顶层公共导出（`f2toy.__all__`，83 个）
+## 顶层公共导出（`f2toy.__all__`，97 个）
 
 | 来源模块 | 可从顶层 `f2toy` 导入的名字 |
 |---|---|
@@ -19,6 +19,8 @@
 | `tensor_graph` | `SharedIndex`, `TensorGraph` |
 | `abelian` | `DirichletCharacter`, `UnitGroup`, `character_table`, `crt`, `cyclotomic_data`, `dirichlet_characters`, `divisors`, `factorint`, `mobius`, `primitive_character_count`, `primitive_characters`, `totient`, `unit_group` |
 | `adelic` | `abs_at_inf`, `abs_at_prime`, `height`, `height_via_places`, `local_height_factors`, `product_formula`, `support_primes`, `vp` |
+| `layout_anchors` | `anchor_hull_lower_bound`, `four_anchor_star_min_price`, `four_anchor_star_minimizer`, `numeric_single_free_min_price`, `three_anchor_star_min_price`, `three_anchor_star_minimizer` |
+| `price_profile` | `connected_price_multiset`, `cut_capacity`, `cut_capacity_spectrum`, `induced_price`, `induced_price_multiset`, `induced_price_profile`, `price_multiset`, `subset_price_multiset` |
 | `layout` | `anchored_hypergraph_min_cut`, `anchored_min_cut`, `global_min_cut`, `minimum_anchored_hypergraph_price`, `minimum_anchored_price`, `minimum_diameter_price` |
 | `labels` | `CyclicRing`, `ZNAffine`, `five_element_maps` |
 | `cost` | `PriceModel`, `convex_hull`, `perimeter`, `price_bits`, `price_values` |
@@ -26,7 +28,7 @@
 | `selfref` | `Cycle`, `Reference`, `SelfReferenceGraph` |
 | `truth` | `Value`, `acyclic_solve`, `classical_truth_solutions`, `conj_expr`, `const`, `dependency_graph`, `disj_expr`, `is_acyclic_system`, `kleene_fixed_point`, `neg_expr`, `solve_truth_system`, `var` |
 
-版本号：`f2toy.__version__ == "0.35.0"`。命令行入口在 `f2toy.__main__` / `f2toy.demo:main`。
+版本号：`f2toy.__version__ == "0.36.0"`。命令行入口在 `f2toy.__main__` / `f2toy.demo:main`。
 
 **只在子模块里、不在顶层 `__all__` 的公共名字：**
 
@@ -172,7 +174,7 @@ import f2toy
 from f2toy import GF2Field, LinearMap, PriceModel, Z2Extension, normal_form
 from f2toy.cost import regular_hexagon
 
-print(f2toy.__version__)                        # 0.35.0
+print(f2toy.__version__)                        # 0.36.0
 print(LinearMap.mu(6).rank())                   # 4
 print(GF2Field(6).mul(0b101101, 0b110011))      # 35
 R = Z2Extension(6, precision=8)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.36.0 — multi-anchor layouts, price-family profiles, Lean formalization
+- Added `layout_anchors.py`: three-anchor Fermat-Weber formulas (vertex and Fermat cases), four-anchor convex quadrilateral star = diagonal sum, anchor-hull lower bound, numeric single-free-vertex toy; proofs/references in docs and MULTIANCHOR_RESEARCH.md.
+- Added `price_profile.py`: price multiset, subset-price multiset, cut-capacity spectrum, induced-price profile (Mobius inversion), induced/connected price multiset, and explicit 10-vertex non-isomorphic tree collision.
+- Added 6 theorems/claims (25–30; ledger now 30) and 50 tests across the two new modules (suite now 211).
+- Lean: extended F2Toy.lean with idempotent/unit/affine-closure theorems; added Frobenius.lean (Frobenius order d, fixed-field size 2^gcd(d,k)); package Lake config; 23 Lean theorems total, no CI change yet (LEAN_NEXT_STEPS.md).
+- Benchmarks: 28 entries including arc-length and hypergraph/global/diameter layout; coverage audit in COVERAGE_GAPS.md; 4 new exports (total 97 names). No runtime behavior changes in existing modules.
+
 ## 0.35.0 — hypergraph and diameter-normalized layout theorems; polar arc-length measure
 - Extended `PolarCostMeasure` with `measure="arc_length"` / `radial_prime` (backwards-compatible angle default), finite-difference fallback, raw vs total-arc-length normalization, and new tests.
 - Extended `layout.py`: `anchored_hypergraph_min_cut`, `minimum_anchored_hypergraph_price`, `global_min_cut`, `minimum_diameter_price`; proofs in CONJECTURES.md theorems 23–24 and LAYOUT_RESEARCH.md.

@@ -1,0 +1,16 @@
+name = "f2toy"
+version = "0.1.0"
+defaultTargets = ["F2Toy", "Frobenius"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "F2Toy"
+allowNonModules = true
+
+[[lean_lib]]
+name = "Frobenius"
+allowNonModules = true

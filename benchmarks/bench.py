@@ -5,6 +5,7 @@ Usage (from the repository root):
 
     python benchmarks/bench.py
     python benchmarks/bench.py --repeat 7 --json benchmarks/baseline.json
+    python benchmarks/bench.py --repeat 7 --sanitize-paths --json benchmarks/baseline.json
     python benchmarks/bench.py --filter gf2
 
 The script imports ``f2toy`` from this checkout (no installation needed) and
@@ -17,6 +18,7 @@ performance guarantee.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import os
@@ -46,10 +48,13 @@ from f2toy import (  # noqa: E402
     TruncatedBdRPlus,
     UnitGroup,
     Value,
+    anchored_hypergraph_min_cut,
     anchored_min_cut,
     conj_expr,
     const,
+    global_min_cut,
     kleene_fixed_point,
+    minimum_diameter_price,
     neg_expr,
     var,
 )
@@ -60,6 +65,8 @@ UNIT_MODULUS = 60
 EXPECTED_UNIT_CHARACTERS = 16
 POLAR_ELLIPSE_E = 0.6
 LAYOUT_MIN_CUT_EXPECTED = 5.0
+HYPERGRAPH_ANCHORED_CUT_EXPECTED = 2.0
+HYPERGRAPH_GLOBAL_CUT_EXPECTED = 2.0
 
 # A tiny mixed truth system:
 # a -> TRUE, b -> a, c -> a AND b, liar -> NOT liar, teller -> teller.
@@ -269,6 +276,81 @@ def _polar_ellipse_vector_case() -> Callable[[], Any]:
     return measure.vector_total
 
 
+def _polar_arc_length_unit_measure() -> PolarCostMeasure:
+    """Unit circle, 1 bit: arc-length measure with the analytic r' = 0."""
+    return PolarCostMeasure(
+        lambda theta: 1.0,
+        0.0,
+        2 * math.pi,
+        measure="arc_length",
+        radial_prime=lambda theta: 0.0,
+    )
+
+
+def _polar_arc_length_ellipse_measure(*, analytic_prime: bool) -> PolarCostMeasure:
+    """Ellipse with e=0.6, a=1 (so b=0.8), 1 bit, under the arc-length measure.
+
+    ``r(theta) = (1 - e^2) / (1 + e cos theta)`` has the analytic derivative
+    ``r'(theta) = (1 - e^2) e sin theta / (1 + e cos theta)^2``.  With
+    ``analytic_prime=False`` the measure falls back to its fourth-order
+    finite-difference derivative (five radius evaluations per density sample).
+    """
+    e = POLAR_ELLIPSE_E
+    semi_latus = 1.0 - e * e  # b^2 / a with a = 1
+
+    def radial(theta: float) -> float:
+        return semi_latus / (1.0 + e * math.cos(theta))
+
+    if not analytic_prime:
+        return PolarCostMeasure(radial, 0.0, 2 * math.pi, measure="arc_length")
+
+    def radial_prime(theta: float) -> float:
+        denominator = 1.0 + e * math.cos(theta)
+        return semi_latus * e * math.sin(theta) / (denominator * denominator)
+
+    return PolarCostMeasure(
+        radial,
+        0.0,
+        2 * math.pi,
+        measure="arc_length",
+        radial_prime=radial_prime,
+    )
+
+
+def _polar_arc_length_point_total_case() -> Callable[[], Any]:
+    """Unit circle, arc-length mode: normalized point_total() on a warm measure."""
+    measure = _polar_arc_length_unit_measure()
+    measure.point_total()  # fill the total-arc-length cache once, outside the timer
+    return measure.point_total
+
+
+def _polar_arc_length_vector_total_case() -> Callable[[], Any]:
+    """Ellipse, arc-length mode, analytic derivative: warm vector_total()."""
+    measure = _polar_arc_length_ellipse_measure(analytic_prime=True)
+    measure.vector_total()  # fill the total-arc-length cache once, outside the timer
+    return measure.vector_total
+
+
+def _polar_arc_length_vector_cold_case() -> Callable[[], Any]:
+    """Ellipse, arc-length mode, analytic derivative: fresh measure per call."""
+
+    def run():
+        measure = _polar_arc_length_ellipse_measure(analytic_prime=True)
+        return measure.vector_total()
+
+    return run
+
+
+def _polar_arc_length_numeric_cold_case() -> Callable[[], Any]:
+    """Ellipse, arc-length mode, default finite-difference derivative, fresh measure."""
+
+    def run():
+        measure = _polar_arc_length_ellipse_measure(analytic_prime=False)
+        return measure.vector_total()
+
+    return run
+
+
 def make_tensor_graph() -> TensorGraph:
     """Eight-vertex, twelve-index graph mixing binary, hyper- and singleton indices.
 
@@ -366,6 +448,46 @@ def make_layout_graph() -> TensorGraph:
 def _layout_anchored_min_cut_case() -> Callable[[], Any]:
     graph = make_layout_graph()
     return lambda: anchored_min_cut(graph, "s", "t")
+
+
+def make_hypergraph_layout() -> TensorGraph:
+    """Five-vertex mixed hypergraph: 2- and 3-party indices, singleton, zero bits.
+
+    Vertices ``a``-``e`` sit on a line.  Indices: ``abc`` (1.5 bits), ``cde``
+    (2.0), ``ae`` (1.0), ``bd`` (0.5), ``ed`` (3.0), singleton ``single``
+    (5.0, never crosses a cut) and the zero-bit ``ace``.  The anchored
+    ``a``-``b`` cut is 2.0 (source side ``{a, c, d, e}``), the global minimum
+    cut is also 2.0 (``{b}`` against the rest), so the minimum diameter-1
+    price is 2.0.
+    """
+    vertices = ("a", "b", "c", "d", "e")
+    return TensorGraph(
+        layout={vertex: (float(i), 0.0) for i, vertex in enumerate(vertices)},
+        indices={
+            "abc": SharedIndex(("a", "b", "c"), bits=1.5),
+            "cde": SharedIndex(("c", "d", "e"), bits=2.0),
+            "ae": SharedIndex(("a", "e"), bits=1.0),
+            "bd": SharedIndex(("b", "d"), bits=0.5),
+            "ed": SharedIndex(("e", "d"), bits=3.0),
+            "single": SharedIndex(("a",), bits=5.0),
+            "zero": SharedIndex(("a", "c", "e"), bits=0.0),
+        },
+    )
+
+
+def _layout_anchored_hypergraph_min_cut_case() -> Callable[[], Any]:
+    graph = make_hypergraph_layout()
+    return lambda: anchored_hypergraph_min_cut(graph, "a", "b")
+
+
+def _layout_global_min_cut_case() -> Callable[[], Any]:
+    graph = make_hypergraph_layout()
+    return lambda: global_min_cut(graph)
+
+
+def _layout_minimum_diameter_price_case() -> Callable[[], Any]:
+    graph = make_hypergraph_layout()
+    return lambda: minimum_diameter_price(graph)
 
 
 def build_cases() -> list[Benchmark]:
@@ -506,6 +628,42 @@ def build_cases() -> list[Benchmark]:
             _polar_ellipse_vector_case,
         ),
         (
+            "polar_arc_length_point_total",
+            "PolarCostMeasure(measure='arc_length')",
+            True,
+            "unit-circle 1-bit measure, arc-length mode, analytic r'=0: warmed normalized point_total() (weighted 1024-panel Simpson)",
+            "one point_total call",
+            1,
+            _polar_arc_length_point_total_case,
+        ),
+        (
+            "polar_arc_length_vector_total",
+            "PolarCostMeasure(measure='arc_length')",
+            True,
+            "ellipse (e=0.6, a=1) 1-bit measure, arc-length mode, analytic r': warmed normalized vector_total()",
+            "one vector_total call",
+            1,
+            _polar_arc_length_vector_total_case,
+        ),
+        (
+            "polar_arc_length_vector_cold",
+            "PolarCostMeasure(measure='arc_length')",
+            False,
+            "ellipse (e=0.6, a=1), arc-length mode, analytic r': fresh measure per call, so vector_total() also fills the total-arc-length cache",
+            "one cold build+vector_total call",
+            1,
+            _polar_arc_length_vector_cold_case,
+        ),
+        (
+            "polar_arc_length_numeric_cold",
+            "PolarCostMeasure(measure='arc_length')",
+            False,
+            "ellipse (e=0.6, a=1), arc-length mode, no radial_prime: fresh measure per call, fourth-order finite-difference derivative plus cache fill",
+            "one cold build+vector_total call (numeric derivative)",
+            1,
+            _polar_arc_length_numeric_cold_case,
+        ),
+        (
             "tensorgraph_build",
             "TensorGraph",
             False,
@@ -559,6 +717,33 @@ def build_cases() -> list[Benchmark]:
             1,
             _layout_anchored_min_cut_case,
         ),
+        (
+            "layout_anchored_hypergraph_min_cut",
+            "anchored_hypergraph_min_cut",
+            True,
+            "anchored_hypergraph_min_cut(graph, 'a', 'b'): 5 vertices, 7 indices (two 3-party, three 2-party, one singleton, one zero-bit), min cut 2.0 via node-splitting gadget",
+            "one anchored_hypergraph_min_cut call",
+            1,
+            _layout_anchored_hypergraph_min_cut_case,
+        ),
+        (
+            "layout_global_min_cut",
+            "global_min_cut",
+            True,
+            "global_min_cut(graph) on the same 5-vertex mixed hypergraph: 4 anchored hypergraph max-flow solves, global min cut 2.0",
+            "one global_min_cut call",
+            1,
+            _layout_global_min_cut_case,
+        ),
+        (
+            "layout_minimum_diameter_price",
+            "minimum_diameter_price",
+            True,
+            "minimum_diameter_price(graph) on the same 5-vertex mixed hypergraph: wraps global_min_cut, diameter-1 minimum price 2.0",
+            "one minimum_diameter_price call",
+            1,
+            _layout_minimum_diameter_price_case,
+        ),
     ]
     return [Benchmark(*spec) for spec in specs]
 
@@ -571,6 +756,16 @@ def build_cases() -> list[Benchmark]:
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise AssertionError(message)
+
+
+def _cut_capacity(graph: TensorGraph, side: frozenset[str]) -> float:
+    """Total bits of indices with at least one party on each side of a cut."""
+    return sum(
+        spec.bits
+        for spec in graph.indices.values()
+        if any(party in side for party in spec.parties)
+        and not all(party in side for party in spec.parties)
+    )
 
 
 def sanity_checks() -> dict[str, Any]:
@@ -654,6 +849,61 @@ def sanity_checks() -> dict[str, Any]:
         f"ellipse vector_total should be proportional to (1, pi), got {ellipse_vector}",
     )
 
+    unit_arc = _polar_arc_length_unit_measure()
+    unit_arc_point = unit_arc.point_total()
+    unit_arc_vector = unit_arc.vector_total()
+    unit_arc_length = unit_arc.arc_length()
+    _require(
+        math.isclose(unit_arc_point, 1.0, rel_tol=1e-9, abs_tol=1e-9),
+        f"unit-circle arc-length point_total should be 1, got {unit_arc_point}",
+    )
+    _require(
+        math.isclose(unit_arc_vector[1], math.pi, rel_tol=1e-9, abs_tol=1e-9),
+        f"unit-circle arc-length circle total should be pi, got {unit_arc_vector}",
+    )
+    _require(
+        math.isclose(unit_arc_length, 2.0 * math.pi, rel_tol=1e-9, abs_tol=1e-9),
+        f"unit-circle arc_length should be 2*pi, got {unit_arc_length}",
+    )
+
+    ellipse_arc = _polar_arc_length_ellipse_measure(analytic_prime=True)
+    ellipse_arc_vector = ellipse_arc.vector_total()
+    ellipse_arc_length = ellipse_arc.arc_length()
+    _require(
+        math.isclose(ellipse_arc_vector[0], 1.0, rel_tol=1e-9, abs_tol=1e-9)
+        and math.isclose(ellipse_arc_vector[1], math.pi, rel_tol=1e-9, abs_tol=1e-9),
+        "normalized arc-length ellipse vector_total should be (1, pi), "
+        f"got {ellipse_arc_vector}",
+    )
+    # Independent perimeter check: parametrize the ellipse with semi-axes
+    # a=1 and b=sqrt(1-e^2), then integrate ds = sqrt(a^2 sin^2 t + b^2 cos^2 t) dt.
+    panels = 4096
+    step = 2.0 * math.pi / panels
+    perimeter = 0.0
+    for index in range(panels + 1):
+        angle = index * step
+        weight = 1.0 if index in (0, panels) else (4.0 if index % 2 else 2.0)
+        perimeter += weight * math.sqrt(
+            1.0 - e * e * math.cos(angle) * math.cos(angle)
+        )
+    perimeter *= step / 3.0
+    _require(
+        math.isclose(ellipse_arc_length, perimeter, rel_tol=1e-8, abs_tol=1e-8),
+        f"ellipse arc_length should be its perimeter {perimeter}, got {ellipse_arc_length}",
+    )
+    ellipse_arc_numeric = _polar_arc_length_ellipse_measure(analytic_prime=False)
+    ellipse_arc_numeric_vector = ellipse_arc_numeric.vector_total()
+    _require(
+        math.isclose(
+            ellipse_arc_numeric_vector[0],
+            ellipse_arc_vector[0],
+            rel_tol=1e-6,
+            abs_tol=1e-6,
+        ),
+        "finite-difference and analytic arc-length vector_total must agree: "
+        f"{ellipse_arc_numeric_vector} vs {ellipse_arc_vector}",
+    )
+
     tensor_graph = make_tensor_graph()
     expected_total = 11.5 + 1.0 + math.sqrt(2.0) / 2.0
     _require(len(tensor_graph.layout) == 8, "tensor graph fixture should have 8 vertices")
@@ -729,6 +979,108 @@ def sanity_checks() -> dict[str, Any]:
         "collapsed two-anchor layout does not realize the min-cut value",
     )
 
+    hypergraph = make_hypergraph_layout()
+    vertices = list(hypergraph.layout)
+    _require(
+        len(vertices) == 5 and len(hypergraph.indices) == 7,
+        "hypergraph fixture should have 5 vertices and 7 indices",
+    )
+    hyper_anchor_value, hyper_anchor_side = anchored_hypergraph_min_cut(
+        hypergraph, "a", "b"
+    )
+    hyper_anchor_brute = min(
+        _cut_capacity(hypergraph, frozenset(chosen))
+        for count in range(1, len(vertices))
+        for chosen in itertools.combinations(vertices, count)
+        if "a" in chosen and "b" not in chosen
+    )
+    _require(
+        math.isclose(
+            hyper_anchor_value,
+            HYPERGRAPH_ANCHORED_CUT_EXPECTED,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        )
+        and math.isclose(
+            hyper_anchor_value, hyper_anchor_brute, rel_tol=1e-9, abs_tol=1e-9
+        ),
+        f"anchored hypergraph cut should be 2.0, got {hyper_anchor_value} "
+        f"(brute force {hyper_anchor_brute})",
+    )
+    _require(
+        "a" in hyper_anchor_side and "b" not in hyper_anchor_side,
+        "anchored_hypergraph_min_cut must separate a from b",
+    )
+    _require(
+        math.isclose(
+            _cut_capacity(hypergraph, hyper_anchor_side),
+            hyper_anchor_value,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        "anchored hypergraph source side does not realize the reported cut",
+    )
+
+    global_value, global_side = global_min_cut(hypergraph)
+    global_brute = min(
+        _cut_capacity(hypergraph, frozenset(chosen))
+        for count in range(1, len(vertices))
+        for chosen in itertools.combinations(vertices, count)
+    )
+    _require(
+        math.isclose(
+            global_value, HYPERGRAPH_GLOBAL_CUT_EXPECTED, rel_tol=1e-9, abs_tol=1e-9
+        )
+        and math.isclose(global_value, global_brute, rel_tol=1e-9, abs_tol=1e-9),
+        f"global hypergraph cut should be 2.0, got {global_value} "
+        f"(brute force {global_brute})",
+    )
+    _require(
+        vertices[0] in global_side and 0 < len(global_side) < len(vertices),
+        "global_min_cut side must be a nontrivial side containing the first vertex",
+    )
+    _require(
+        math.isclose(
+            _cut_capacity(hypergraph, global_side),
+            global_value,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        "global_min_cut side does not realize the reported cut",
+    )
+    diameter_value = minimum_diameter_price(hypergraph)
+    _require(
+        math.isclose(
+            diameter_value,
+            HYPERGRAPH_GLOBAL_CUT_EXPECTED,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        f"minimum diameter-1 price should be 2.0, got {diameter_value}",
+    )
+    collapsed_hypergraph = TensorGraph(
+        {
+            vertex: ((0.0, 0.0) if vertex in global_side else (1.0, 0.0))
+            for vertex in vertices
+        },
+        hypergraph.indices,
+    )
+    collapsed_diameter = max(
+        math.dist(point, other)
+        for point in collapsed_hypergraph.layout.values()
+        for other in collapsed_hypergraph.layout.values()
+    )
+    _require(
+        math.isclose(collapsed_diameter, 1.0, rel_tol=1e-12, abs_tol=1e-12)
+        and math.isclose(
+            collapsed_hypergraph.total_price(),
+            diameter_value,
+            rel_tol=1e-9,
+            abs_tol=1e-9,
+        ),
+        "collapsed hypergraph layout does not realize the diameter-1 minimum",
+    )
+
     return {
         "gf2field6_all_nonzero_inverses": True,
         "bdr8_inverse_roundtrip": True,
@@ -744,6 +1096,12 @@ def sanity_checks() -> dict[str, Any]:
         "tensorgraph_total_price": tensor_graph.total_price(),
         "layout_min_cut_value": cut_value,
         "layout_source_side_size": len(source_side),
+        "polar_arc_length_unit_point_total": unit_arc_point,
+        "polar_arc_length_ellipse_point_total": ellipse_arc_vector[0],
+        "polar_arc_length_ellipse_length": ellipse_arc_length,
+        "layout_anchored_hypergraph_cut_value": hyper_anchor_value,
+        "layout_global_cut_value": global_value,
+        "layout_minimum_diameter_price": diameter_value,
     }
 
 
@@ -879,6 +1237,14 @@ def main(argv: list[str] | None = None) -> int:
         help="also write environment + results as JSON to PATH",
     )
     parser.add_argument(
+        "--sanitize-paths",
+        action="store_true",
+        help=(
+            "write '<runtime-python>' instead of the absolute interpreter path "
+            "in the JSON environment block"
+        ),
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="list benchmark names and exit",
@@ -917,7 +1283,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.json:
-        payload = {"environment": env, "sanity": sanity, "results": results}
+        output_env = (
+            {**env, "python_executable": "<runtime-python>"}
+            if args.sanitize_paths
+            else env
+        )
+        payload = {"environment": output_env, "sanity": sanity, "results": results}
         out_path = Path(args.json)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(

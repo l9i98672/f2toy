@@ -2,14 +2,14 @@
 
 本文件回答一个问题：**f2toy 里明确写出的 toy 命题，哪些有证明，证明在哪里，哪些不是“待证猜想”而是范围边界？**
 
-结论：截至 0.35.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化（目前 24 条）；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
+结论：截至 0.36.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化（目前 30 条）；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
 
 ## 已证内容
 
 | 层 | 已证内容 | 证明位置 | 复算/形式化 |
 |---|---|---|---|
 | 有限层 | \(L=\langle\rho,\mu\rangle\) 是六元交换幺半群；Frobenius 不属于 \(L\)；仿射闭包大小 384；幂等元/可逆元分类 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 5 条 | Lean 4 + Mathlib（[F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)）；Python 测试 |
-| 域层 | \(\mathbb F_{2^d}\) 的基本域运算；log/antilog 表的正确性与回退路径；Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\) | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 16、19 条 | Python 测试逐元素核对 |
+| 域层 | \(\mathbb F_{2^d}\) 的基本域运算；log/antilog 表的正确性与回退路径；Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\) | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 16、19 条 | Python 测试逐元素核对；Lean（[Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean)）覆盖定理 19 |
 | 2 进层 | 截断环 \(R_k\) 基本定义；提升 Frobenius 的阶恰为 6 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md) | Python 测试（含精度 3,8,14 等） |
 | Hodge toy 层 | 对角、特征值互异时稳定子空间为坐标子空间；twist 不改变弱可容许性；秩一非分歧判据 \(w=v_2(c)\) | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 2 条 | Python 测试 |
 | 周期环 toy 层 | \(R_N=\mathbb Q[t]/(t^N)\) 的逆与可逆判据；Laurent 环的单位恰为非零单项式；\(v(ab)=v(a)+v(b)\)；符号作用 \(\sigma^2=\mathrm{id}\)、toy Frobenius \(t\mapsto pt\) 为自同构 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 17、21 条 | Python 测试（精确 Fraction） |
@@ -20,12 +20,14 @@
 | 自指代价 | SCC 分解定理；奇负环的奇偶二重覆盖判据；奇负环检测 | [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 1 条 | Python 测试（含随机小图） |
 | 语义自指实验 | 无环强 Kleene 系统确定；Kleene 迭代至多 \(n\) 步 | [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 3 条 | Python 测试；迭代界有紧例 |
 | 最小布局 | 固定两点的最小总价等于最小 s-t 割；任意方超边的固定锚点最小价等于超图最小割；直径归一化最小价等于全局最小割 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 22–24 条、[LAYOUT_RESEARCH.md](https://github.com/l9i98672/f2toy/blob/main/LAYOUT_RESEARCH.md) | Python 测试（加权路径、超图穷举割值、全局/直径归一化、校验） |
+| 多锚点布局 | 三锚点星形 Fermat–Weber 公式、四锚点严格凸四边形星形=两对角线和、锚点凸包下界；数值单自由点 toy 只给上界近似 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 25–27 条、[MULTIANCHOR_RESEARCH.md](https://github.com/l9i98672/f2toy/blob/main/MULTIANCHOR_RESEARCH.md) | Python 测试 + 文档证明 |
+| 价格族 | 割容量谱与树的非空边子集和有关；诱导价格剖面的 Möbius 反演；10 顶点非同构树在诱导/连通价格多重集上碰撞 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 28–30 条、[PRICE_PROFILE_RESEARCH.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_PROFILE_RESEARCH.md) | Python 测试（含穷举核对） |
 | 张量图 toy | 路径/星形同价不同构；直线上细分保价；路径下界；闭合环至少两倍直径；价格包含单调性；价格缓存和结构缓存一致性 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 9–13、18 条 | Python 测试（含增量缓存/重建对照） |
 
 ## 证明与验证的边界
 
 - **手写证明**：上表的数学陈述。证明只使用有限维线性代数、初等微积分、欧氏三角不等式、Cauchy 宽度公式、有限域/环的基本性质等标准事实。
-- **Lean 形式化**：仅有限层核心；不覆盖域层、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph。
+- **Lean 形式化**：覆盖有限层核心（F2Toy.lean）与 Frobenius 阶/固定子域（Frobenius.lean，定理 19）；不覆盖 2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph、layout 等。
 - **测试**：测试检查有限实例和数值精度，不能替代全称证明；代码覆盖率是软件指标，不是数学证明。
 - **数值积分**：`PolarCostMeasure` 使用 Simpson 法；精度是数值误差，不是符号恒等式。椭圆、圆、抛物线的解析结果单独给出了证明。
 
@@ -42,7 +44,7 @@
 
 ## 状态
 
-- 当前测试数：136（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
-- 总覆盖率：95%（`fail_under=90`）；
-- 形式化：有限层核心的 Lean 4 + Mathlib；
+- 当前测试数：211（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
+- 总覆盖率：96%（`fail_under=90`）；
+- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）的 Lean 4 + Mathlib；共 23 个 theorem，尚未进 CI；
 - 本台账会随新证明更新；若新增声明没有证明或明确标为未决，不应算入“已证”。
