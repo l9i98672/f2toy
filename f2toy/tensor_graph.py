@@ -78,6 +78,24 @@ class TensorGraph:
     _total_price: float = field(
         default=0.0, init=False, repr=False, compare=False
     )
+    _structure_dirty: bool = field(
+        default=True, init=False, repr=False, compare=False
+    )
+    _adjacency_cache: dict[Hashable, frozenset[Hashable]] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _incidence_cache: dict[Hashable, tuple[Hashable, ...]] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    _binary_edges_cache: tuple[
+        tuple[Hashable, tuple[Hashable, Hashable]], ...
+    ] = field(default_factory=tuple, init=False, repr=False, compare=False)
+    _hyperedges_cache: tuple[
+        tuple[Hashable, tuple[Hashable, ...], float], ...
+    ] = field(default_factory=tuple, init=False, repr=False, compare=False)
+    _degree_sequence_cache: tuple[int, ...] = field(
+        default_factory=tuple, init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         normalized_layout: dict[Hashable, Point] = {}
@@ -129,6 +147,7 @@ class TensorGraph:
         self._indices[name] = spec
         self._index_prices[name] = price
         self._total_price = math.fsum(self._index_prices.values())
+        self._structure_dirty = True
         return price
 
     def remove_index(self, name: Hashable) -> float:
@@ -136,6 +155,7 @@ class TensorGraph:
         del self._indices[name]
         price = self._index_prices.pop(name)
         self._total_price = math.fsum(self._index_prices.values())
+        self._structure_dirty = True
         return price
 
     def add_vertex(self, name: Hashable, point: Point) -> None:
@@ -143,6 +163,7 @@ class TensorGraph:
         if name in self._layout:
             raise ValueError(f"vertex {name!r} already exists")
         self._layout[name] = _normalize_point(point)
+        self._structure_dirty = True
 
     def move_vertex(self, name: Hashable, point: Point) -> None:
         """Move a vertex, recomputing only indices incident to it."""
@@ -169,51 +190,73 @@ class TensorGraph:
         if any(name in spec.parties for spec in self._indices.values()):
             raise ValueError("remove indices incident to this vertex first")
         del self._layout[name]
+        self._structure_dirty = True
+
+    def _ensure_structure(self) -> None:
+        """Recompute cached structural views after a topology change."""
+        if not self._structure_dirty:
+            return
+        adjacency: dict[Hashable, set[Hashable]] = {
+            vertex: set() for vertex in self._layout
+        }
+        incidence: dict[Hashable, list[Hashable]] = {
+            vertex: [] for vertex in self._layout
+        }
+        binary_edges: list[
+            tuple[Hashable, tuple[Hashable, Hashable]]
+        ] = []
+        hyperedges: list[tuple[Hashable, tuple[Hashable, ...], float]] = []
+        for name, spec in self._indices.items():
+            hyperedges.append((name, spec.parties, spec.bits))
+            if len(spec.parties) == 2:
+                left, right = spec.parties
+                binary_edges.append((name, (left, right)))
+                adjacency[left].add(right)
+                adjacency[right].add(left)
+            for party in spec.parties:
+                incidence[party].append(name)
+        self._adjacency_cache = {
+            vertex: frozenset(values) for vertex, values in adjacency.items()
+        }
+        self._incidence_cache = {
+            vertex: tuple(names) for vertex, names in incidence.items()
+        }
+        self._binary_edges_cache = tuple(binary_edges)
+        self._hyperedges_cache = tuple(hyperedges)
+        self._degree_sequence_cache = tuple(
+            sorted(len(values) for values in self._adjacency_cache.values())
+        )
+        self._structure_dirty = False
 
     def hyperedges(self) -> tuple[tuple[Hashable, tuple[Hashable, ...], float], ...]:
         """All indices, including singleton and multi-party ones."""
-        return tuple(
-            (name, spec.parties, spec.bits) for name, spec in self.indices.items()
-        )
+        self._ensure_structure()
+        return self._hyperedges_cache
 
     def binary_edges(self) -> tuple[tuple[Hashable, tuple[Hashable, Hashable]], ...]:
         """Only two-party indices, i.e. ordinary graph edges."""
-        edges: list[tuple[Hashable, tuple[Hashable, Hashable]]] = []
-        for name, spec in self.indices.items():
-            if len(spec.parties) == 2:
-                left, right = spec.parties
-                edges.append((name, (left, right)))
-        return tuple(edges)
+        self._ensure_structure()
+        return self._binary_edges_cache
 
     def adjacency(self) -> dict[Hashable, frozenset[Hashable]]:
         """Ordinary adjacency from two-party indices; hyperedges are excluded."""
-        neighbours: dict[Hashable, set[Hashable]] = {
-            vertex: set() for vertex in self.layout
-        }
-        for _, (left, right) in self.binary_edges():
-            neighbours[left].add(right)
-            neighbours[right].add(left)
-        return {
-            vertex: frozenset(values) for vertex, values in neighbours.items()
-        }
+        self._ensure_structure()
+        return dict(self._adjacency_cache)
 
     def neighbors(self, vertex: Hashable) -> frozenset[Hashable]:
-        if vertex not in self.layout:
+        self._ensure_structure()
+        if vertex not in self._adjacency_cache:
             raise KeyError(vertex)
-        return self.adjacency()[vertex]
+        return self._adjacency_cache[vertex]
 
     def degree(self, vertex: Hashable) -> int:
         return len(self.neighbors(vertex))
 
     def degree_sequence(self) -> tuple[int, ...]:
-        return tuple(sorted(len(values) for values in self.adjacency().values()))
+        self._ensure_structure()
+        return self._degree_sequence_cache
 
     def incidence(self) -> dict[Hashable, tuple[Hashable, ...]]:
         """Map each vertex to the names of all indices containing it."""
-        attached: dict[Hashable, list[Hashable]] = {
-            vertex: [] for vertex in self.layout
-        }
-        for name, spec in self.indices.items():
-            for party in spec.parties:
-                attached[party].append(name)
-        return {vertex: tuple(names) for vertex, names in attached.items()}
+        self._ensure_structure()
+        return dict(self._incidence_cache)

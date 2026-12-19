@@ -109,9 +109,15 @@ class TestTensorGraph(unittest.TestCase):
         )
         self.assertAlmostEqual(graph.total_price(), 3.0, places=9)
         self.assertEqual(graph.prices(), {"e01": 1.0, "e12": 1.0, "e23": 1.0})
+        self.assertEqual(graph.adjacency()["v0"], frozenset({"v1"}))
+        self.assertEqual(graph.incidence()["v0"], ("e01",))
+        self.assertEqual(graph.degree_sequence(), (1, 1, 2, 2))
         # Adding an index only prices the new index.
         self.assertAlmostEqual(graph.add_index("e30", SharedIndex(("v3", "v0"))), 3.0, places=9)
         self.assertAlmostEqual(graph.total_price(), 6.0, places=9)
+        self.assertEqual(graph.adjacency()["v3"], frozenset({"v0", "v2"}))
+        self.assertEqual(graph.incidence()["v3"], ("e23", "e30"))
+        self.assertEqual(graph.degree_sequence(), (2, 2, 2, 2))
         # Moving v3 affects e23 and e30 only.
         graph.move_vertex("v3", (4.0, 0.0))
         self.assertAlmostEqual(graph.index_price("e01"), 1.0, places=9)
@@ -122,6 +128,8 @@ class TestTensorGraph(unittest.TestCase):
         # Removing an index removes its cached price.
         self.assertAlmostEqual(graph.remove_index("e30"), 4.0, places=9)
         self.assertAlmostEqual(graph.total_price(), 4.0, places=9)
+        self.assertEqual(graph.adjacency()["v3"], frozenset({"v2"}))
+        self.assertEqual(graph.incidence()["v3"], ("e23",))
         self.assertAlmostEqual(graph.remove_index("e23"), 2.0, places=9)
         self.assertAlmostEqual(graph.total_price(), 2.0, places=9)
         # v3 is now isolated and can be removed.
@@ -132,6 +140,9 @@ class TestTensorGraph(unittest.TestCase):
         graph.add_vertex("w", (0.0, 1.0))
         graph.add_index("e0w", SharedIndex(("v0", "w")))
         self.assertAlmostEqual(graph.total_price(), 3.0, places=9)
+        self.assertEqual(graph.adjacency()["w"], frozenset({"v0"}))
+        self.assertEqual(graph.incidence()["w"], ("e0w",))
+        self.assertEqual(graph.degree_sequence(), (1, 1, 2, 2))
         # Public mappings are read-only views.
         with self.assertRaises(TypeError):
             graph.layout["v0"] = (9.0, 9.0)  # type: ignore[index]

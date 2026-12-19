@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.0 — structural query cache for TensorGraph
+- Cached `adjacency()`, `degree_sequence()`, `incidence()`, `binary_edges()` and `hyperedges()`; topology changes invalidate lazily and the next query rebuilds once.
+- Local 100-edge benchmark: `adjacency` 22.6 µs → 0.23 µs, `degree_sequence` 28.6 µs → 0.05 µs, `incidence` 15.4 µs → 0.24 µs (warm queries; returns copies where mutable).
+- Tests remain 133; `tensor_graph.py` coverage 100%.
+
 ## 0.29.0 — conjecture proofs for polar measures and TensorGraph
 - Added second batch of toy conjectures/proofs to `CONJECTURES.md`: radial mean-area inequality, focus-origin ellipse average, truncated parabola integral, path-star price collision and subdivision invariance, and TensorGraph cache consistency.
 - Added 4 tests (suite now 133; coverage remains 95%).
