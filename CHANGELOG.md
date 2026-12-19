@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.26.0 — polar cost measure
+- Added `f2toy.PolarCostMeasure`: vector-valued polar measure `(p_O, p_C)` with `p_C = pi * p_O`, normalized/raw angular measure, classic-curve tests (unit circle, shifted circle, ellipse, cardioid, truncated parabola/hyperbola).
+- Added `docs/math/polar-measure.md` and 6 tests (suite now 122).
+- Documented limits: auxiliary toy measure, not official ATG price; components proportional; no arc-length/radial pushforward yet.
+
 ## 0.25.0 — mathematical performance
 - Optimized period-ring and finite-field hot paths: internal normalized element constructors, removed duplicate inverse checking, log/antilog tables for primitive small fields.
 - Benchmarked improvements (best/op): GF(64) mul 512.4 ns → 102.4 ns, cold inv 4.863 µs → 0.1107 µs, BdR(8) inverse 59.661 µs → 23.303 µs, Laurent sign_action 2.764 µs → 0.696 µs.

@@ -15,7 +15,7 @@ conjectures, or divination.  It is a self-contained mathematical toy that can
 be used, tested and extended.
 """
 
-__version__ = "0.25.0"
+__version__ = "0.26.0"
 
 from .abelian import (
     DirichletCharacter,
@@ -81,6 +81,7 @@ from .period import (
     PeriodElement,
     TruncatedBdRPlus,
 )
+from .polar import PolarCostMeasure
 from .selfref import Cycle, Reference, SelfReferenceGraph
 from .soft import (
     NORMAL_FORMS,
@@ -117,6 +118,7 @@ __all__ = [
     "LaurentPeriodRing",
     "LinearMap",
     "PeriodElement",
+    "PolarCostMeasure",
     "PriceModel",
     "QpFilteredPhiModule",
     "RankOneUnramifiedFilteredPhiModule",
