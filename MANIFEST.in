@@ -3,5 +3,6 @@ include README.md
 include pyproject.toml
 include CITATION.cff
 include *.md
+include f2toy/py.typed
 recursive-include lean *.lean *.md
 recursive-include tests *.py

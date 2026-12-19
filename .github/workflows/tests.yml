@@ -22,6 +22,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install package in editable mode
         run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: python -m ruff check f2toy tests
+      - name: Type check
+        run: python -m mypy f2toy
       - name: Run test suite
         run: python -m coverage run -m unittest discover -s tests -v
       - name: Coverage report

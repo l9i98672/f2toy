@@ -11,8 +11,9 @@ For binary labels, |A| = 2^bits, so the factor log_2 |A| is just ``bits``.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from typing import Hashable, Iterable
+from collections.abc import Hashable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
 
 def _cross(o, a, b):
@@ -67,7 +68,7 @@ def price_bits(points: Iterable[tuple[float, float]], bits: float) -> float:
 class PriceModel:
     """A layout on the plane plus helpers to price access structures."""
 
-    layout: dict[Hashable, tuple[float, float]]
+    layout: Mapping[Any, tuple[float, float]]
 
     def points(self, parties: Iterable[Hashable]) -> list[tuple[float, float]]:
         return [self.layout[p] for p in parties]

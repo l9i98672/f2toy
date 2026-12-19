@@ -37,26 +37,26 @@ class LinearMap:
                 out ^= self.images[j]
         return out
 
-    def compose(self, other: "LinearMap") -> "LinearMap":
+    def compose(self, other: LinearMap) -> LinearMap:
         """Return ``self ∘ other`` (apply ``other`` first)."""
         if self.d != other.d:
             raise ValueError("dimension mismatch")
         return LinearMap(tuple(self.apply(im) for im in other.images))
 
-    def __matmul__(self, other: "LinearMap") -> "LinearMap":
+    def __matmul__(self, other: LinearMap) -> LinearMap:
         return self.compose(other)
 
     @classmethod
-    def identity(cls, d: int) -> "LinearMap":
+    def identity(cls, d: int) -> LinearMap:
         return cls(tuple(1 << j for j in range(d)))
 
     @classmethod
-    def reversal(cls, d: int = 6) -> "LinearMap":
+    def reversal(cls, d: int = 6) -> LinearMap:
         """x_i -> x_{d+1-i} (coordinates are bit positions 0..d-1)."""
         return cls(tuple(1 << (d - 1 - j) for j in range(d)))
 
     @classmethod
-    def mu(cls, d: int = 6) -> "LinearMap":
+    def mu(cls, d: int = 6) -> LinearMap:
         """The copy map (x1,...,x6) -> (x2,x3,x4,x3,x4,x5).
 
         Coordinates are read in the order x1..x6; bit 0 is x1.
@@ -73,7 +73,7 @@ class LinearMap:
         return cls(tuple(img(1 << j) for j in range(6)))
 
     @classmethod
-    def from_rows(cls, rows: list[int], d: int | None = None) -> "LinearMap":
+    def from_rows(cls, rows: list[int], d: int | None = None) -> LinearMap:
         if d is None:
             d = len(rows)
         images = []
@@ -129,7 +129,7 @@ class LinearMap:
             sols += [s ^ v for s in sols]
         return sorted(sols)
 
-    def is_equal(self, other: "LinearMap") -> bool:
+    def is_equal(self, other: LinearMap) -> bool:
         return self.images == other.images
 
 
@@ -150,17 +150,17 @@ class AffineMap:
     def apply(self, x: int) -> int:
         return self.linear.apply(x) ^ self.shift
 
-    def compose(self, other: "AffineMap") -> "AffineMap":
+    def compose(self, other: AffineMap) -> AffineMap:
         return AffineMap(
             self.linear.compose(other.linear),
             self.linear.apply(other.shift) ^ self.shift,
         )
 
-    def __matmul__(self, other: "AffineMap") -> "AffineMap":
+    def __matmul__(self, other: AffineMap) -> AffineMap:
         return self.compose(other)
 
     @classmethod
-    def translation(cls, d: int, shift: int) -> "AffineMap":
+    def translation(cls, d: int, shift: int) -> AffineMap:
         return cls(LinearMap.identity(d), shift)
 
 

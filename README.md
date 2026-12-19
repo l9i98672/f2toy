@@ -58,7 +58,7 @@ python3 -m venv .venv
 .venv/bin/f2toy --version
 ```
 
-- **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`，用于属性测试和覆盖率（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
+- **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
 - **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 93 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
@@ -69,6 +69,7 @@ python3 -m venv .venv
 f2toy/
   __init__.py  公共导出与 `__version__`
   __main__.py  `python -m f2toy` 入口
+  py.typed     PEP 561 类型标记
   finite.py    状态、LinearMap、AffineMap、幺半群、不动点、线性方程
   field.py     F2 多项式、不可约判定、GF(2^d)、Frobenius
   lift2.py     Z2Extension = (Z/2^k)[x]/(f)，逆、Frobenius、线性映射提升
@@ -116,11 +117,13 @@ pyproject.toml  可安装包与 `f2toy` 命令行入口
 ## 测试与覆盖率
 
 ```bash
+python -m ruff check f2toy tests
+python -m mypy f2toy
 python -m coverage run -m unittest discover -s tests
 python -m coverage report
 ```
 
-`pyproject.toml` 配置了 branch coverage 和 `fail_under = 85`；当前本地基线为 **88%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
+`pyproject.toml` 配置了 Ruff（E4/E7/E9/F/I）、mypy、branch coverage 和 `fail_under = 85`；当前本地基线为 **88%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
 
 ## 外部参考测试
 

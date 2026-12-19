@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
-import argparse
 from fractions import Fraction
 
 from . import __version__
@@ -104,12 +104,17 @@ def build_report(d: int = 6, precision: int = 8) -> dict:
     }
     selfref = {}
     for name, graph in {
-        "direct": SelfReferenceGraph(["x"], {"x": [Reference("x", 1)]}),
-        "guarded": SelfReferenceGraph(["f"], {"f": [Reference("f", 0)]}),
-        "liar": SelfReferenceGraph(["x"], {"x": [Reference("x", 1, negative=True)]}),
+        "direct": SelfReferenceGraph(["x"], {"x": [Reference("x", Fraction(1))]}),
+        "guarded": SelfReferenceGraph(["f"], {"f": [Reference("f", Fraction(0))]}),
+        "liar": SelfReferenceGraph(
+            ["x"], {"x": [Reference("x", Fraction(1), negative=True)]}
+        ),
         "mutual": SelfReferenceGraph(
             ["x", "y"],
-            {"x": [Reference("y", 1)], "y": [Reference("x", 1)]},
+            {
+                "x": [Reference("y", Fraction(1))],
+                "y": [Reference("x", Fraction(1))],
+            },
         ),
     }.items():
         deg = graph.degree()
@@ -202,9 +207,11 @@ def summary_lines(report: dict) -> list[str]:
     lift = report["lift"]
     hodge = report["hodge"]
     lines = [
-        f"finite layer d={finite['d']}: states={finite['state_count']}, "
-        f"linear monoid={finite['linear_monoid_size']}, "
-        f"affine monoid={finite['affine_monoid_size']}",
+        (
+            f"finite layer d={finite['d']}: states={finite['state_count']}, "
+            f"linear monoid={finite['linear_monoid_size']}, "
+            f"affine monoid={finite['affine_monoid_size']}"
+        ),
     ]
     if finite.get("mu_available"):
         lines.append(

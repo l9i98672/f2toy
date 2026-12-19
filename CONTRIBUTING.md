@@ -10,13 +10,15 @@ larger-sounding claims.
 python -m venv .venv
 # Windows: .venv\Scripts\python -m pip install -e ".[dev]"
 .venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m ruff check f2toy tests
+.venv/bin/python -m mypy f2toy
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m coverage run -m unittest discover -s tests
 .venv/bin/python -m coverage report
 ```
 
 Runtime code has no third-party dependencies. The `dev` extra installs
-`hypothesis` and `coverage`.
+`hypothesis`, `coverage`, `ruff` and `mypy`.
 
 ## Pull requests
 

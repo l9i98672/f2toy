@@ -59,7 +59,7 @@ class ZNAffine:
     def apply(self, x: int) -> int:
         return (self.a * x + self.b) % self.n
 
-    def compose(self, other: "ZNAffine") -> "ZNAffine":
+    def compose(self, other: ZNAffine) -> ZNAffine:
         if self.n != other.n:
             raise ValueError("modulus mismatch")
         return ZNAffine(

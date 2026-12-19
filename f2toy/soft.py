@@ -90,7 +90,7 @@ def rewrite_once(word: str, lhs: str, rhs: str) -> list[str]:
     """All words obtained by replacing one occurrence of lhs by rhs."""
     if not lhs:
         raise ValueError("lhs must be non-empty")
-    out = []
+    out: list[str] = []
     start = 0
     while True:
         i = word.find(lhs, start)
@@ -102,7 +102,7 @@ def rewrite_once(word: str, lhs: str, rhs: str) -> list[str]:
 
 def words_up_to(length: int) -> list[str]:
     """All words over {r, m} of length 0..length."""
-    out = []
+    out: list[str] = []
     for n in range(length + 1):
         out.extend("".join(w) for w in product(LETTERS, repeat=n))
     return out

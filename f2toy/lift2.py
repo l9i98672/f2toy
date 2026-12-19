@@ -19,9 +19,9 @@ from .field import GF2Field
 class Z2Element:
     """Element of a truncated unramified extension ring."""
 
-    __slots__ = ("ring", "c")
+    __slots__ = ("c", "ring")
 
-    def __init__(self, ring: "Z2Extension", coeffs):
+    def __init__(self, ring: Z2Extension, coeffs):
         coeffs = [int(v) % ring.modulus for v in coeffs]
         if len(coeffs) > ring.degree:
             raise ValueError("too many coefficients")

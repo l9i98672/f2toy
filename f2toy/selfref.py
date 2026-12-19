@@ -19,9 +19,9 @@ can be given cost 0; unguarded ones default to 1.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from fractions import Fraction
-from collections import deque
 
 
 @dataclass(frozen=True)
@@ -180,33 +180,33 @@ class SelfReferenceGraph:
             if start in visited:
                 continue
             visited.add(start)
-            stack = [(start, 0)]
-            while stack:
-                u, idx = stack[-1]
+            dfs_stack = [(start, 0)]
+            while dfs_stack:
+                u, idx = dfs_stack[-1]
                 if idx < len(adj[u]):
                     v = adj[u][idx]
-                    stack[-1] = (u, idx + 1)
+                    dfs_stack[-1] = (u, idx + 1)
                     if v not in visited:
                         visited.add(v)
-                        stack.append((v, 0))
+                        dfs_stack.append((v, 0))
                 else:
                     order.append(u)
-                    stack.pop()
+                    dfs_stack.pop()
         visited.clear()
         comps: list[tuple[str, ...]] = []
         for start in reversed(order):
             if start in visited:
                 continue
-            comp = []
-            stack = [start]
+            comp: list[str] = []
+            comp_stack = [start]
             visited.add(start)
-            while stack:
-                u = stack.pop()
+            while comp_stack:
+                u = comp_stack.pop()
                 comp.append(u)
                 for v in rev[u]:
                     if v not in visited:
                         visited.add(v)
-                        stack.append(v)
+                        comp_stack.append(v)
             comps.append(tuple(sorted(comp)))
         comps.sort()
         self._sccs = comps
@@ -256,7 +256,11 @@ class SelfReferenceGraph:
         if not cycles:
             result = Fraction(0)
         else:
-            result = max(c.effective_cost for c in cycles)
+            values = [c.effective_cost for c in cycles]
+            result = max(
+                (value for value in values if value is not None),
+                default=Fraction(0),
+            )
         self._degree_done = True
         self._degree_cache = result
         return result

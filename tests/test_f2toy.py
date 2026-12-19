@@ -6,37 +6,49 @@ from itertools import product
 from unittest.mock import patch
 
 from f2toy import (
+    NORMAL_FORMS,
+    RELATIONS,
     AffineMap,
     CyclicRing,
     GF2Field,
+    LaurentPeriodRing,
     LinearMap,
     PriceModel,
-    PeriodElement,
-    LaurentPeriodRing,
     QpFilteredPhiModule,
     RankOneUnramifiedFilteredPhiModule,
-    TruncatedBdRPlus,
     Reference,
     SelfReferenceGraph,
+    TruncatedBdRPlus,
     UnitGroup,
-    Z2Extension,
     Value,
-    NORMAL_FORMS,
-    RELATIONS,
-    apply_word,
+    Z2Extension,
     abs_at_prime,
+    acyclic_solve,
     affine_fixed_point_count,
     affine_fixed_points,
     affine_monoid,
+    apply_word,
+    classical_truth_solutions,
+    conj_expr,
+    const,
     convex_hull,
+    crt,
+    dependency_graph,
     describe_finite_layer,
     dirichlet_characters,
+    factorint,
     find_irreducible,
     five_element_maps,
-    factorint,
     generated_affine_monoid,
     generated_linear_monoid,
+    height,
+    height_via_places,
+    is_acyclic_system,
     is_irreducible,
+    kleene_fixed_point,
+    multiply,
+    neg_expr,
+    normal_form,
     perimeter,
     poly_gcd,
     poly_mod,
@@ -45,24 +57,11 @@ from f2toy import (
     price_values,
     product_formula,
     soft_states,
-    normal_form,
-    multiply,
     solve_linear,
-    height,
-    height_via_places,
-    crt,
-    vp_fraction,
-    classical_truth_solutions,
-    conj_expr,
-    const,
-    kleene_fixed_point,
-    neg_expr,
-    var,
-    unit_group,
-    dependency_graph,
-    is_acyclic_system,
-    acyclic_solve,
     solve_truth_system,
+    unit_group,
+    var,
+    vp_fraction,
 )
 from f2toy.cost import collinear, equilateral_triangle, regular_hexagon
 from f2toy.demo import build_report, summary_lines
@@ -650,7 +649,12 @@ class TestAbelianAndAdelic(unittest.TestCase):
         self.assertEqual(len(u.primitive_characters()), 3)
 
     def test_mobius_totient_and_primitive_count_formula(self):
-        from f2toy import mobius, totient, primitive_character_count, primitive_characters
+        from f2toy import (
+            mobius,
+            primitive_character_count,
+            primitive_characters,
+            totient,
+        )
         self.assertEqual(mobius(1), 1)
         self.assertEqual(mobius(6), 1)
         self.assertEqual(mobius(4), 0)
@@ -1037,7 +1041,7 @@ class TestSelfReference(unittest.TestCase):
 class TestTruthSemantics(unittest.TestCase):
     def test_liar_and_truth_teller(self):
         liar = {"x": neg_expr(var("x"))}
-        env, steps = kleene_fixed_point(liar)
+        env, _steps = kleene_fixed_point(liar)
         self.assertIs(env["x"], Value.UNKNOWN)
         self.assertEqual(classical_truth_solutions(liar), [])
         teller = {"x": var("x")}

@@ -16,7 +16,7 @@ import cmath
 import math
 from dataclasses import dataclass
 from fractions import Fraction
-from functools import lru_cache
+from functools import cache
 from itertools import product
 
 
@@ -182,8 +182,8 @@ class UnitGroup:
         units = [a for a in range(n) if math.gcd(a, n) == 1]
         if self.elements != units:
             raise RuntimeError("cyclic-factor decomposition does not cover U(n)")
-        self._characters = None
-        self._primitive_characters = None
+        self._characters: list[DirichletCharacter] | None = None
+        self._primitive_characters: list[DirichletCharacter] | None = None
 
     def __repr__(self):
         return (
@@ -203,10 +203,10 @@ class UnitGroup:
         """Number of Dirichlet characters mod n (= |U(n)|)."""
         return self.order
 
-    def character(self, exponents) -> "DirichletCharacter":
+    def character(self, exponents) -> DirichletCharacter:
         return DirichletCharacter(self, tuple(exponents))
 
-    def characters(self) -> list["DirichletCharacter"]:
+    def characters(self) -> list[DirichletCharacter]:
         if self._characters is None:
             self._characters = [
                 DirichletCharacter(self, exps)
@@ -214,7 +214,7 @@ class UnitGroup:
             ]
         return list(self._characters)
 
-    def primitive_characters(self) -> list["DirichletCharacter"]:
+    def primitive_characters(self) -> list[DirichletCharacter]:
         if self._primitive_characters is None:
             self._primitive_characters = [
                 c for c in self.characters() if c.is_primitive()
@@ -273,7 +273,7 @@ class DirichletCharacter:
     def is_principal(self) -> bool:
         return all(e == 0 for e in self.exponents)
 
-    def __mul__(self, other: "DirichletCharacter") -> "DirichletCharacter":
+    def __mul__(self, other: DirichletCharacter) -> DirichletCharacter:
         if self.group.n != other.group.n:
             raise ValueError("characters must have the same modulus")
         return DirichletCharacter(
@@ -286,13 +286,13 @@ class DirichletCharacter:
             ),
         )
 
-    def inverse(self) -> "DirichletCharacter":
+    def inverse(self) -> DirichletCharacter:
         return DirichletCharacter(
             self.group,
             tuple((-e) % o for e, o in zip(self.exponents, self.group.orders)),
         )
 
-    def __pow__(self, k: int) -> "DirichletCharacter":
+    def __pow__(self, k: int) -> DirichletCharacter:
         if k < 0:
             return self.inverse() ** (-k)
         return DirichletCharacter(
@@ -300,10 +300,10 @@ class DirichletCharacter:
             tuple((e * k) % o for e, o in zip(self.exponents, self.group.orders)),
         )
 
-    def __invert__(self) -> "DirichletCharacter":
+    def __invert__(self) -> DirichletCharacter:
         return self.inverse()
 
-    @lru_cache(maxsize=None)
+    @cache  # one cache per immutable character instance
     def conductor(self) -> int:
         """Conductor: least divisor d of n through which this character factors."""
         n = self.group.n

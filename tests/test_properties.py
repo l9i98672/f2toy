@@ -6,7 +6,8 @@ Run with the ``dev`` extra installed (``pip install -e ".[dev]"``).
 import unittest
 
 try:
-    from hypothesis import given, settings, strategies as st
+    from hypothesis import given, settings
+    from hypothesis import strategies as st
 except ImportError:  # core tests stay runnable without the dev extra
     raise unittest.SkipTest("install the dev extra to run property tests")
 
@@ -18,7 +19,6 @@ from f2toy import (
     primitive_character_count,
     totient,
 )
-
 
 FIELD = GF2Field(6)
 TRUNCATED = TruncatedBdRPlus(precision=5)

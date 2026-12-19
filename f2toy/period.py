@@ -19,9 +19,9 @@ from fractions import Fraction
 class PeriodElement:
     """Element of Q[t]/(t^N), truncated at t^N."""
 
-    __slots__ = ("ring", "coeffs")
+    __slots__ = ("coeffs", "ring")
 
-    def __init__(self, ring: "TruncatedBdRPlus", coeffs):
+    def __init__(self, ring: TruncatedBdRPlus, coeffs):
         vals = [Fraction(c) for c in coeffs]
         if len(vals) > ring.precision:
             raise ValueError("too many coefficients for precision")
@@ -182,8 +182,7 @@ class TruncatedBdRPlus:
         return self.precision
 
     def in_filtration(self, a: PeriodElement, k: int) -> bool:
-        if k < 0:
-            k = 0
+        k = max(k, 0)
         return self.filtration_level(a) >= min(k, self.precision)
 
     def frobenius(self, a: PeriodElement) -> PeriodElement:
@@ -210,7 +209,7 @@ class LaurentPeriodElement:
 
     __slots__ = ("ring", "terms")
 
-    def __init__(self, ring: "LaurentPeriodRing", terms):
+    def __init__(self, ring: LaurentPeriodRing, terms):
         if isinstance(terms, dict):
             items = terms.items()
         else:

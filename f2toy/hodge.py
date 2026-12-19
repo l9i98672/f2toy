@@ -363,7 +363,7 @@ class QpFilteredPhiModule:
     def t_N(self) -> Fraction:
         return Fraction(sum(self.slopes))
 
-    def twist(self, lam) -> "QpFilteredPhiModule":
+    def twist(self, lam) -> QpFilteredPhiModule:
         """Twist by a rational scalar lambda (with its p-adic valuation).
 
         phi' = lambda * phi, and filtration levels are shifted up by
