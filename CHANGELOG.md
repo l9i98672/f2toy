@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.44.0 — exhaustive n=8 minimum-edge proof and structure research
+- Added PRICE_FAMILY_MIN_EDGES.md + PRICE_FAMILY_RESEARCH_TOOL.py: enumerated all 12346 n=8 unlabeled simple graphs (11117 connected); simultaneous induced+connected price-multiset collision has minimum 11 edges, unique pair at 11; not global min across all n (n=10 trees collide with 9 edges).
+- Added PRICE_FAMILY_STRUCTURE.md: A/B structural invariants, graded distribution still collides, vertex-deleted deck separates, weighted/parallel/hyperedge examples and Proposition W (superincreasing weights + vertex-count grading).
+- Linked summaries in README and docs/math/price-profile.md; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.43.0 — sparser n=8 collision example
 - Updated PRICE_FAMILY_EXHAUSTIVE.md and price-profile docs: the n=8 connected non-isomorphic pair now has 11 edges (not 19) and collides for both induced and connected price multisets; m=9,10 not found but not exhaustive, so minimum edge count remains open.
 - No runtime/test changes (226 tests, 99% coverage).

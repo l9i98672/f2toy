@@ -207,3 +207,7 @@ induced_price(path, ["v0", "v1", "v2"])  # 2.0
 在单位边价的简单图上，用 NetworkX 图册穷举所有顶点数 \(n\le7\) 的简单图（1+2+4+11+34+156+1044 个），induced_price_multiset 与 connected_price_multiset 都没有发现碰撞；割容量谱在 \(n=5\) 已经碰撞（三角形加悬挂边 vs 三角形加不相交边）。在 \(n=8\) 找到一对连通非同构反例（各 11 条边），两种诱导价格多重集都碰撞，因此 \(n=8\) 是一般简单图上的最小碰撞顶点数。
 
 对树穷举到 \(n=11\)：\(n\le9\) 诱导/连通多重集都无碰撞；\(n=10\) 首次出现碰撞（106 棵树只有 105 个不同诱导多重集）；\(n=11\) 有 3 对/4 对碰撞。详见 [PRICE_FAMILY_EXHAUSTIVE.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_EXHAUSTIVE.md)。
+
+进一步穷举全部 **12346 个 8 顶点简单图**（其中连通图 11117 个）：两族同时碰撞的最小边数是 **11**，且 11 边时同时碰撞对恰好一对（即上面的 A/B）；结合 \(n\le7\) 无碰撞，\(n\le8\) 的同时碰撞最小边数为 11。注意 \(n=10\) 的两棵树只有 9 条边就已同时碰撞，所以 11 不是所有顶点数上的全局最小边数。详见 [PRICE_FAMILY_MIN_EDGES.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_MIN_EDGES.md) 与复现脚本 [PRICE_FAMILY_RESEARCH_TOOL.py](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_RESEARCH_TOOL.py)。
+
+结构研究补充：A/B 的度序列、总三角形数、团数、独立数、围长、色数、匹配数等相同；按顶点数的联合分布 \(\{(|S|,F(S))\}\) 仍碰撞。顶点删除诱导价格 deck 能区分它们，但尚未证明完备。加权边下存在保持碰撞的两值权；在互异超递增权加顶点数分层的额外条件下加权诱导价格族可完备。平行指标/多重图碰撞可提前到 \(n=4\)，超边混合 arity 在 \(n=4\)、纯 3-均匀超边在 \(n=5\) 已有同时碰撞。详见 [PRICE_FAMILY_STRUCTURE.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_STRUCTURE.md)。
