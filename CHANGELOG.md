@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.37.0 — coverage-gap regression tests
+- Added `tests/test_coverage_gaps.py` with 11 targeted tests for previously uncovered non-defensive paths: affine_fixed_points nonempty branch, LinearMap/AffineMap helpers, field fallback tables, hodge rational-root boundaries and _fil_dim, CRT degenerate moduli, Dirichlet character powers/inverse, PriceModel.total and validation.
+- Suite now 222 tests, coverage 98%; no runtime API changes.
+- Updated COVERAGE_GAPS.md with the new snapshot.
+
 ## 0.36.0 — multi-anchor layouts, price-family profiles, Lean formalization
 - Added `layout_anchors.py`: three-anchor Fermat-Weber formulas (vertex and Fermat cases), four-anchor convex quadrilateral star = diagonal sum, anchor-hull lower bound, numeric single-free-vertex toy; proofs/references in docs and MULTIANCHOR_RESEARCH.md.
 - Added `price_profile.py`: price multiset, subset-price multiset, cut-capacity spectrum, induced-price profile (Mobius inversion), induced/connected price multiset, and explicit 10-vertex non-isomorphic tree collision.

@@ -1,5 +1,16 @@
 # Coverage gaps（0.35.0 审计快照）
 
+## 0.37.0 补测后更新
+
+新增 `tests/test_coverage_gaps.py`（11 个测试方法），补了真实行为路径：`affine_fixed_points` 非空解、`from_rows`/`__matmul__`/`is_equal`/`AffineMap.apply`、空生成元和 limit、非本原模多项式的 GF(2^d) 回退、`_rational_roots` 边界、`_fil_dim`、Hodge 校验、非互素 CRT 退化分支、Dirichlet 特征负幂/求逆、`PriceModel.total` 等。
+
+- 测试：**222 个**通过（+11）；
+- 总覆盖率：**98%**（语句/分支综合；`fail_under=90` 通过）；
+- 当前已满覆盖模块：`__init__`、`__main__`、`demo`、`labels`、`layout`、`price_profile`、`tensor_graph` 等；
+- 仍缺的主要是防御性/不可达分支：`abelian.py` 的构造校验和回退、`adelic.py` 的未用辅助/错误分支、`field.py` 的防御性 RuntimeError/建表末端、`finite.py` 的线性映射无解防御、`hodge.py` 的特征向量不唯一等、`polar.py` 的溢出防线、`soft.py` 的未用 words_up_to 和输入校验、`truth.py` 的 UNKNOWN 防御；这些没有算法主路径。
+- 旧的 0.35.0 审计表保留在下方作为历史快照。
+
+
 本文件是一次**只读审计**的记录：没有为拉高覆盖率改动 `f2toy/`、`tests/` 或 `docs/`，只重新跑了覆盖率并把缺口分类。覆盖率数字是测试套件的快照（161 个测试），不是长期承诺。
 
 ## 复现命令与结果
