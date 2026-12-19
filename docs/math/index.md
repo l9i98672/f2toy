@@ -30,7 +30,7 @@
 - **有限参数，明确写死。** toy 的对象带有限参数：$d=6$、截断 $N$、精度 $k$、有限词、有限图、有限点集、有限句子系统。代码给出的是这些有限对象上的精确计算。
 - **"未实现"是结果的一部分。** 例如一般 $\varphi$（尤其分歧 $K$）、一般滤过、admissible 表示、真正的周期环、类域论式的数域运算、一般 adele 环都不在包里；`README.md` 的"尚未实现 / 可扩展"和本页表格逐条列出。
 - **"已证"的层次要分清：**
-    - 手写证明 + 可复算：有限层幺半群结构、$\mathbb F_{64}$ 的 Frobenius 不属于 $L$、任意精度 $k\ge1$ 的提升 Frobenius 阶恰为 6、仿射闭包大小、秩一非分歧弱可容许判据等（[NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)）。
+    - 手写证明 + 可复算：有限层幺半群结构、$\mathbb F_{64}$ 的 Frobenius 不属于 $L$、任意精度 $k\ge1$ 的提升 Frobenius 阶恰为 6、仿射闭包大小、秩一非分歧弱可容许判据等（[NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)）；全部证明索引与边界见 [PROOF_LEDGER.md](https://github.com/l9i98672/f2toy/blob/main/PROOF_LEDGER.md)。
     - 机器检查：Lean 4 + Mathlib 的 [F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) **只**形式化有限层核心（$\rho$、$\mu$、六个正常形映射、闭包、互异、生成性），不覆盖域层、2 进层、Hodge、abelian、truth、selfref 或公理系统全文。
     - 其余是"已实现 + 测试/计算验证"的探索性结论（[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 记了若干小猜想的陈述与证明）。
 - **外部参考测试不是背书。** 它们只把 OEIS/UNB 的数值取作期望值，核对若干具体计算（见[外部参考测试](../external-reference.md)）。

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.32.0 — fourth proof batch and proof ledger
+- Added fourth batch to `CONJECTURES.md`: regular-polygon/collinear price formulas, finite-field log/antilog table correctness, truncated/Laurent ring inverses and units, TensorGraph structural-cache consistency.
+- Added `PROOF_LEDGER.md`: maps all hand-proven toy claims to proof locations and separates them from Lean scope, test-only checks and out-of-scope claims.
+- No runtime API changes; suite remains 136 tests, 95% coverage.
+
 ## 0.31.0 — path/cycle/price monotonicity conjectures
 - Added third batch to `CONJECTURES.md`: path price triangle inequality, closed-cycle length >= 2*diameter, hyperedge price monotonicity under convex-hull inclusion, and shifted-circle average cost.
 - Added 3 tests (suite now 136; coverage remains 95%).

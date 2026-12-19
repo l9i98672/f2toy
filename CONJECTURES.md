@@ -354,3 +354,101 @@ r(\theta)=2a\cos\theta,\qquad a>0,\qquad -\frac{\pi}{2}\le\theta\le\frac{\pi}{2}
 所以 \(\bar p_O=4a/\pi\)。又 \(p_C=\pi p_O\)，故 \(\bar p_C=4a\)。∎
 
 **测试.** `test_shifted_circle_average` 对 \(a=1.5\) 验证 \(\bar p_O=4a/\pi\)、\(\bar p_C=4a\) 及 \(p_C=\pi p_O\)。
+
+## 第四批：代价公式、查表与环的逆
+
+### 15. 正多边形与共线点的价格公式
+
+**命题.** 边长 \(s>0\) 的正 \(n\) 边形，其全体顶点共享 \(b\) bits 时：
+
+\[
+\operatorname{price}=\frac{nsb}{2}.
+\]
+
+特别地，正六边形 \(n=6,s=1,b=6\) 给出 \(18\)；正六边形一对对顶点价格是 \(2sb=12\)。
+
+若 \(N\) 个点等距共线，步长 \(s>0\)，共享 \(b\) bits，则
+
+\[
+\operatorname{price}=(N-1)sb.
+\]
+
+特别地 \(N=6,s=1,b=6\) 给出 \(30\)。
+
+**证明.** 正 \(n\) 边形的凸包就是它自身，周长 \(ns\)，半周长为 \(ns/2\)。一对对顶点的凸包是长度 \(2s\) 的退化线段，周长为 \(4s\)，半周长为 \(2s\)。共线 \(N\) 点的凸包是最外两点之间的线段，长度 \((N-1)s\)，退化周长为 \(2(N-1)s\)，半周长为 \((N-1)s\)。代入价格公式
+
+\[
+\operatorname{price}(S,b)=\frac12P(\operatorname{conv}S)\,b
+\]
+
+即得。∎
+
+### 16. 有限域 log/antilog 表的正确性
+
+**命题.** 设 \(f\) 是 \(\mathbb F_2\) 上 \(d\) 次不可约多项式，令 \(q=2^d\)，\(\alpha\) 是有限域
+
+\[
+\mathbb F_q\cong\mathbb F_2[x]/(f)
+\]
+
+中的元素 \(x\)。若 \(\alpha\) 的乘法阶是 \(q-1\)，即 \(1=\alpha^0,\alpha,\dots,\alpha^{q-2}\) 遍历全部非零元素，则 `GF2Field` 建立的表满足：
+
+\[
+\operatorname{log}(\alpha^i)=i,\qquad
+\operatorname{exp}(i)=\alpha^i,
+\]
+
+对 \(i\equiv j\pmod{q-1}\) 有 \(\alpha^i=\alpha^j\)，并且对任意非零 \(a,b\)：
+
+\[
+\operatorname{mul}(a,b)=\operatorname{exp}\bigl(\operatorname{log}(a)+\operatorname{log}(b)\bigr),
+\qquad
+\operatorname{pow}(a,n)=\operatorname{exp}\bigl(n\,\operatorname{log}(a)\bigr),
+\]
+
+下标按模 \(q-1\) 取。
+
+**证明.** 由阶为 \(q-1\) 与乘法群阶为 \(q-1\)，取幂映射 \(i\mapsto\alpha^i\) 是 \(\mathbb Z/(q-1)\mathbb Z\to\mathbb F_q^\times\) 的群同构。故每个非零元素有唯一对数；乘法、幂和逆的指数运算与域中运算一致。代码只在表长度 \(q-1\) 完整且回到 \(1\) 时启用表；若 \(\alpha\) 非本原或次数超范围，则回退到多项式乘法再模 \(f\)，那正是 \(\mathbb F_q\) 中的乘法定义。∎
+
+### 17. 截断环与 Laurent 环的逆
+
+**命题.**
+
+1. 在 \(R_N=\mathbb Q[t]/(t^N)\) 中，\(a=a_0+t u\) 可逆当且仅当 \(a_0\ne0\)；此时
+   \[
+   a^{-1}
+   =a_0^{-1}\sum_{k=0}^{N-1}\left(-a_0^{-1}tu\right)^k.
+   \]
+2. 在 \(\mathbb Q[t,t^{-1}]\) 中，单位恰为非零单项式 \(c\,t^m\)（\(c\in\mathbb Q^\times,m\in\mathbb Z\)）。
+3. 若 \(v(a)\) 是非零 Laurent 多项式的最低指数，则
+   \[
+   v(ab)=v(a)+v(b).
+   \]
+
+**证明.**
+
+1. 若 \(a_0=0\)，则 \(a^N=t^N u^N=0\)，\(a\) 是幂零元，不可能有逆。若 \(a_0\ne0\)，令 \(V=-a_0^{-1}tu\)。因为 \(t^N=0\)，\(V^N=0\)，于是
+   \[
+   (1-V)(1+V+\cdots+V^{N-1})=1-V^N=1.
+   \]
+   而 \(a=a_0(1-V)\)，故逆为 \(a_0^{-1}\sum_{k=0}^{N-1}V^k\)。
+2. 设 \(a=t^m A(t)\)、\(b=t^n B(t)\)，其中 \(A,B\in\mathbb Q[t]\) 且常数项非零。若 \(ab=1\)，则 \(A B=1\)，故 \(A,B\) 都是 \(\mathbb Q[t]\) 中的单位，只能是非零常数；于是 \(a\) 是非零单项式。反过来，\(c\,t^m\) 的逆是 \(c^{-1}t^{-m}\)。
+3. 写 \(a=t^{m}A(t)\)、\(b=t^{n}B(t)\)，其中 \(A(0),B(0)\ne0\)。则 \(ab=t^{m+n}A(t)B(t)\) 且 \(A(0)B(0)\ne0\)，所以最低指数是 \(m+n\)。∎
+
+**测试.** 现有 `test_filtration_and_inverse` 与 `test_laurent_ring` 覆盖了这些逆和单位判定。
+
+### 18. TensorGraph 结构缓存的一致性
+
+**引理.** 对 `TensorGraph` 的任意合法更新序列：
+
+- 若 `_structure_dirty` 为假，则 `adjacency()`、`degree_sequence()`、`incidence()`、`binary_edges()`、`hyperedges()` 的缓存值与当前布局、当前指标的真实值一致；
+- 若发生拓扑变化（`add_index`、`remove_index`、`add_vertex`、`remove_vertex`），缓存会被标脏，下一次查询重建；
+- `move_vertex` 不改变拓扑，不标脏；返回可变字典的查询返回副本，防止外部修改缓存。
+
+**证明.** 初始时 `_structure_dirty=True`，第一次查询调用 `_ensure_structure`，从当前 `_layout` 和 `_indices` 重建所有结构缓存并清脏。归纳地，若当前缓存正确：
+
+- `add_index`/`remove_index` 和 `add_vertex`/`remove_vertex` 之后立即标脏；下一次查询重新按当前状态计算；
+- `move_vertex` 只改变坐标，不改变顶点集合、指标集合或关联关系，因此缓存的邻接、度序列、关联、边和超边列表仍正确；
+- `adjacency()` 和 `incidence()` 返回 `dict(...)` 副本，外部修改副本不影响内部缓存。
+
+因此任意合法更新序列后，下一次查询都满足一致性。∎

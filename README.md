@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.31.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.32.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.31.0/
+PyPI：https://pypi.org/project/f2toy/0.32.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.31.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.32.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -94,8 +94,8 @@ tests/
   test_external_reference.py  4 个外部参考测试
   test_properties.py  5 个 Hypothesis 属性测试
   test_coverage_hardening.py  23 个覆盖加固/回归测试
-  test_polar_measure.py  6 个极坐标测度测试
-  test_tensor_graph.py  7 个张量图测试
+  test_polar_measure.py  9 个极坐标测度测试
+  test_tensor_graph.py  11 个张量图测试
 docs/            MkDocs 文档站源
 benchmarks/      bench.py + baseline.json
 mkdocs.yml       MkDocs 站点配置
@@ -109,7 +109,8 @@ SOFT.md         软基础：规则簿 + 正常形 + 有限观测
 SELFREF.md      自指程度作为代价：有限图模型与阈值
 AXIOMS.md       两次公理化尝试：等式理论、二阶/固定点图理论、语义边界
 TRUTH.md        语义自指实验：经典矛盾 vs 强 Kleene 部分模型
-CONJECTURES.md  五个新猜想：陈述、证明与对应工具优化
+CONJECTURES.md  猜想、证明与工具优化记录（四批）
+PROOF_LEDGER.md 证明台账：证明位置、验证方式与范围边界
 PERIOD.md       截断周期环 toy Q[t]/(t^N) 的范围与边界
 CHANGELOG.md    版本变更记录
 PROVENANCE.md   名称/内容原创性检查记录与边界
