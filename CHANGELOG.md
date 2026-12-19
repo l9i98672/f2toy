@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0 — sparser n=8 collision example
+- Updated PRICE_FAMILY_EXHAUSTIVE.md and price-profile docs: the n=8 connected non-isomorphic pair now has 11 edges (not 19) and collides for both induced and connected price multisets; m=9,10 not found but not exhaustive, so minimum edge count remains open.
+- No runtime/test changes (226 tests, 99% coverage).
+
 ## 0.42.0 — n=8 price-family collision found
 - Extended PRICE_FAMILY_EXHAUSTIVE.md: n=8 connected non-isomorphic pair (19 edges) collides for both induced and connected price multisets; since n<=7 is exhaustively collision-free, n=8 is the minimal general simple-graph collision size.
 - Updated docs/math/price-profile.md summary; no runtime/test changes (226 tests, 99% coverage).
