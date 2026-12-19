@@ -15,7 +15,7 @@ conjectures, or divination.  It is a self-contained mathematical toy that can
 be used, tested and extended.
 """
 
-__version__ = "0.34.0"
+__version__ = "0.35.0"
 
 from .abelian import (
     DirichletCharacter,
@@ -74,7 +74,14 @@ from .hodge import (
     vp_fraction,
 )
 from .labels import CyclicRing, ZNAffine, five_element_maps
-from .layout import anchored_min_cut, minimum_anchored_price
+from .layout import (
+    anchored_hypergraph_min_cut,
+    anchored_min_cut,
+    global_min_cut,
+    minimum_anchored_hypergraph_price,
+    minimum_anchored_price,
+    minimum_diameter_price,
+)
 from .lift2 import Z2Element, Z2Extension
 from .period import (
     LaurentPeriodElement,
@@ -138,6 +145,7 @@ __all__ = [
     "abs_at_prime",
     "acyclic_solve",
     "anchored_min_cut",
+    "anchored_hypergraph_min_cut",
     "affine_fixed_point_count",
     "affine_fixed_points",
     "affine_monoid",
@@ -159,9 +167,12 @@ __all__ = [
     "five_element_maps",
     "generated_affine_monoid",
     "generated_linear_monoid",
+    "global_min_cut",
     "height",
     "height_via_places",
     "minimum_anchored_price",
+    "minimum_anchored_hypergraph_price",
+    "minimum_diameter_price",
     "is_acyclic_system",
     "is_irreducible",
     "kleene_fixed_point",

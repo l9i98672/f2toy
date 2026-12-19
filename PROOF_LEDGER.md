@@ -2,7 +2,7 @@
 
 本文件回答一个问题：**f2toy 里明确写出的 toy 命题，哪些有证明，证明在哪里，哪些不是“待证猜想”而是范围边界？**
 
-结论：截至 0.34.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化（目前 22 条）；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
+结论：截至 0.35.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化（目前 24 条）；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
 
 ## 已证内容
 
@@ -19,7 +19,7 @@
 | 极坐标测度 toy | 平均半径–面积不等式；椭圆平均代价 \(=b\)；抛物线截断积分；过原点圆环平均 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 6–8、14 条 | Python 数值/解析核对 |
 | 自指代价 | SCC 分解定理；奇负环的奇偶二重覆盖判据；奇负环检测 | [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 1 条 | Python 测试（含随机小图） |
 | 语义自指实验 | 无环强 Kleene 系统确定；Kleene 迭代至多 \(n\) 步 | [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 3 条 | Python 测试；迭代界有紧例 |
-| 最小布局 | 固定两点的最小总价等于最小 s-t 割；折叠切分两侧可达到 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 22 条 | Python 测试（加权路径、平行边、完全图、断开图、校验） |
+| 最小布局 | 固定两点的最小总价等于最小 s-t 割；任意方超边的固定锚点最小价等于超图最小割；直径归一化最小价等于全局最小割 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 22–24 条、[LAYOUT_RESEARCH.md](https://github.com/l9i98672/f2toy/blob/main/LAYOUT_RESEARCH.md) | Python 测试（加权路径、超图穷举割值、全局/直径归一化、校验） |
 | 张量图 toy | 路径/星形同价不同构；直线上细分保价；路径下界；闭合环至少两倍直径；价格包含单调性；价格缓存和结构缓存一致性 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 9–13、18 条 | Python 测试（含增量缓存/重建对照） |
 
 ## 证明与验证的边界

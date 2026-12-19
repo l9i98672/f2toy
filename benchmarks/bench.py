@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import platform
 import statistics
@@ -37,11 +38,15 @@ import f2toy  # noqa: E402
 from f2toy import (  # noqa: E402
     GF2Field,
     LaurentPeriodRing,
+    PolarCostMeasure,
     Reference,
     SelfReferenceGraph,
+    SharedIndex,
+    TensorGraph,
     TruncatedBdRPlus,
     UnitGroup,
     Value,
+    anchored_min_cut,
     conj_expr,
     const,
     kleene_fixed_point,
@@ -53,6 +58,8 @@ GF_DEGREE = 6
 BDR_PRECISION = 8
 UNIT_MODULUS = 60
 EXPECTED_UNIT_CHARACTERS = 16
+POLAR_ELLIPSE_E = 0.6
+LAYOUT_MIN_CUT_EXPECTED = 5.0
 
 # A tiny mixed truth system:
 # a -> TRUE, b -> a, c -> a AND b, liar -> NOT liar, teller -> teller.
@@ -244,6 +251,123 @@ def _truth_fixed_point_case() -> Callable[[], Any]:
     return run
 
 
+def _polar_unit_point_case() -> Callable[[], Any]:
+    """Unit circle, 1 bit: normalized point total (1024-panel Simpson)."""
+    measure = PolarCostMeasure(lambda theta: 1.0, 0.0, 2 * math.pi)
+    return measure.point_total
+
+
+def _polar_ellipse_vector_case() -> Callable[[], Any]:
+    """Ellipse with e=0.6 and a=1: one quadrature pass for (point, circle)."""
+    e = POLAR_ELLIPSE_E
+    semi_latus = 1.0 - e * e  # b^2 / a with a = 1
+    measure = PolarCostMeasure(
+        lambda theta: semi_latus / (1.0 + e * math.cos(theta)),
+        0.0,
+        2 * math.pi,
+    )
+    return measure.vector_total
+
+
+def make_tensor_graph() -> TensorGraph:
+    """Eight-vertex, twelve-index graph mixing binary, hyper- and singleton indices.
+
+    Ten two-party indices (including one parallel pair) sit on unit grid edges,
+    one three-party index is a right triangle of perimeter 2 + sqrt(2), and one
+    singleton index has price zero.  The expected total is 12.5 + sqrt(2)/2.
+    """
+    layout = {
+        "v0": (0.0, 0.0),
+        "v1": (1.0, 0.0),
+        "v2": (2.0, 0.0),
+        "v3": (0.0, 1.0),
+        "v4": (1.0, 1.0),
+        "v5": (2.0, 1.0),
+        "v6": (3.0, 0.0),
+        "v7": (3.0, 1.0),
+    }
+    indices = {
+        "e01": SharedIndex(("v0", "v1")),
+        "e01b": SharedIndex(("v0", "v1"), bits=0.5),
+        "e12": SharedIndex(("v1", "v2"), bits=2.0),
+        "e03": SharedIndex(("v0", "v3")),
+        "e14": SharedIndex(("v1", "v4"), bits=2.0),
+        "e25": SharedIndex(("v2", "v5")),
+        "e34": SharedIndex(("v3", "v4")),
+        "e45": SharedIndex(("v4", "v5")),
+        "e26": SharedIndex(("v2", "v6")),
+        "e57": SharedIndex(("v5", "v7")),
+        "tri": SharedIndex(("v0", "v1", "v4"), bits=1.0),
+        "solo": SharedIndex(("v6",), bits=4.0),
+    }
+    return TensorGraph(layout, indices)
+
+
+def _tensorgraph_build_case() -> Callable[[], Any]:
+    return make_tensor_graph
+
+
+def _tensorgraph_total_price_case() -> Callable[[], Any]:
+    graph = make_tensor_graph()
+    return graph.total_price
+
+
+def _tensorgraph_degseq_cold_case() -> Callable[[], Any]:
+    def run():
+        return make_tensor_graph().degree_sequence()
+
+    return run
+
+
+def _tensorgraph_degseq_cached_case() -> Callable[[], Any]:
+    graph = make_tensor_graph()
+    graph.degree_sequence()  # fill the structural caches once, outside the timer
+    return graph.degree_sequence
+
+
+def _tensorgraph_move_vertex_case() -> Callable[[], Any]:
+    graph = make_tensor_graph()
+    points = ((1.0, 0.0), (1.0, 2.0))
+    state = [0]
+
+    def run():
+        state[0] ^= 1
+        graph.move_vertex("v1", points[state[0]])
+        return graph.total_price()
+
+    return run
+
+
+def make_layout_graph() -> TensorGraph:
+    """Six-vertex weighted graph whose minimum s-t cut is 5 (cut {s} or {s,a,b,c,d})."""
+    layout = {
+        "s": (0.0, 0.0),
+        "a": (1.0, 0.0),
+        "b": (0.0, 1.0),
+        "c": (1.0, 1.0),
+        "d": (2.0, 1.0),
+        "t": (2.0, 0.0),
+    }
+    indices = {
+        "sa": SharedIndex(("s", "a"), bits=3.0),
+        "sb": SharedIndex(("s", "b"), bits=2.0),
+        "ab": SharedIndex(("a", "b"), bits=1.0),
+        "ac": SharedIndex(("a", "c"), bits=2.0),
+        "ad": SharedIndex(("a", "d"), bits=1.0),
+        "bc": SharedIndex(("b", "c"), bits=1.0),
+        "bd": SharedIndex(("b", "d"), bits=3.0),
+        "cd": SharedIndex(("c", "d"), bits=1.0),
+        "ct": SharedIndex(("c", "t"), bits=3.0),
+        "dt": SharedIndex(("d", "t"), bits=2.0),
+    }
+    return TensorGraph(layout, indices)
+
+
+def _layout_anchored_min_cut_case() -> Callable[[], Any]:
+    graph = make_layout_graph()
+    return lambda: anchored_min_cut(graph, "s", "t")
+
+
 def build_cases() -> list[Benchmark]:
     specs = [
         (
@@ -363,6 +487,78 @@ def build_cases() -> list[Benchmark]:
             1,
             _truth_fixed_point_case,
         ),
+        (
+            "polar_point_total",
+            "PolarCostMeasure",
+            True,
+            "unit-circle 1-bit measure: normalized point_total() with 1024-panel Simpson",
+            "one point_total call",
+            1,
+            _polar_unit_point_case,
+        ),
+        (
+            "polar_vector_total",
+            "PolarCostMeasure",
+            True,
+            "ellipse (e=0.6, a=1) 1-bit measure: vector_total() on the full angle range",
+            "one vector_total call",
+            1,
+            _polar_ellipse_vector_case,
+        ),
+        (
+            "tensorgraph_build",
+            "TensorGraph",
+            False,
+            "TensorGraph(layout, indices): 8 vertices, 12 indices; per-index prices computed at construction",
+            "one graph construction",
+            1,
+            _tensorgraph_build_case,
+        ),
+        (
+            "tensorgraph_total_price",
+            "TensorGraph",
+            False,
+            "graph.total_price() on a prebuilt 8-vertex, 12-index graph",
+            "one cached total_price call",
+            1,
+            _tensorgraph_total_price_case,
+        ),
+        (
+            "tensorgraph_degseq_cold",
+            "TensorGraph",
+            True,
+            "make_tensor_graph().degree_sequence(): construction plus first structural query",
+            "one build+degree_sequence call",
+            1,
+            _tensorgraph_degseq_cold_case,
+        ),
+        (
+            "tensorgraph_degseq_cached",
+            "TensorGraph",
+            False,
+            "graph.degree_sequence() on a prebuilt graph whose structural caches are warm",
+            "one cached degree_sequence call",
+            1,
+            _tensorgraph_degseq_cached_case,
+        ),
+        (
+            "tensorgraph_move_vertex",
+            "TensorGraph",
+            True,
+            "graph.move_vertex('v1', point): alternating positions, 5 incident indices repriced incrementally",
+            "one move_vertex call",
+            1,
+            _tensorgraph_move_vertex_case,
+        ),
+        (
+            "layout_anchored_min_cut",
+            "anchored_min_cut",
+            True,
+            "anchored_min_cut(graph, 's', 't'): 6 vertices, 10 weighted edges, min cut 5 (Edmonds-Karp)",
+            "one anchored_min_cut call",
+            1,
+            _layout_anchored_min_cut_case,
+        ),
     ]
     return [Benchmark(*spec) for spec in specs]
 
@@ -424,6 +620,115 @@ def sanity_checks() -> dict[str, Any]:
     _require(env == TRUTH_EXPECTED_ENV, f"unexpected truth fixed point: {env}")
     _require(steps == TRUTH_EXPECTED_STEPS, f"expected 3 iterations, got {steps}")
 
+    unit_polar = PolarCostMeasure(lambda theta: 1.0, 0.0, 2 * math.pi)
+    unit_point = unit_polar.point_total()
+    unit_vector = unit_polar.vector_total()
+    _require(
+        math.isclose(unit_point, 1.0, rel_tol=1e-9, abs_tol=1e-9),
+        f"unit-circle point_total should be 1, got {unit_point}",
+    )
+    _require(
+        math.isclose(unit_vector[1], math.pi, rel_tol=1e-9, abs_tol=1e-9),
+        f"unit-circle circle total should be pi, got {unit_vector[1]}",
+    )
+
+    e = POLAR_ELLIPSE_E
+    semi_latus = 1.0 - e * e
+    ellipse = PolarCostMeasure(
+        lambda theta: semi_latus / (1.0 + e * math.cos(theta)),
+        0.0,
+        2 * math.pi,
+    )
+    ellipse_point = ellipse.point_total()
+    ellipse_vector = ellipse.vector_total()
+    expected_minor = math.sqrt(1.0 - e * e)
+    _require(
+        math.isclose(ellipse_point, expected_minor, rel_tol=1e-9, abs_tol=1e-9),
+        f"ellipse point_total should be the semi-minor axis {expected_minor}, got {ellipse_point}",
+    )
+    _require(
+        math.isclose(ellipse_vector[0], ellipse_point, rel_tol=1e-12, abs_tol=1e-12)
+        and math.isclose(
+            ellipse_vector[1], math.pi * ellipse_point, rel_tol=1e-9, abs_tol=1e-9
+        ),
+        f"ellipse vector_total should be proportional to (1, pi), got {ellipse_vector}",
+    )
+
+    tensor_graph = make_tensor_graph()
+    expected_total = 11.5 + 1.0 + math.sqrt(2.0) / 2.0
+    _require(len(tensor_graph.layout) == 8, "tensor graph fixture should have 8 vertices")
+    _require(
+        len(tensor_graph.indices) == 12,
+        "tensor graph fixture should have 12 indices",
+    )
+    _require(
+        math.isclose(
+            tensor_graph.total_price(), expected_total, rel_tol=1e-12, abs_tol=1e-12
+        ),
+        f"unexpected TensorGraph total price: {tensor_graph.total_price()}",
+    )
+    _require(
+        tensor_graph.degree_sequence() == (1, 1, 2, 2, 3, 3, 3, 3),
+        f"unexpected TensorGraph degree sequence: {tensor_graph.degree_sequence()}",
+    )
+    _require(
+        tensor_graph.adjacency()["v0"] == frozenset({"v1", "v3"}),
+        "parallel indices must collapse to one adjacency entry",
+    )
+    _require(
+        len(tensor_graph.binary_edges()) == 10
+        and len(tensor_graph.hyperedges()) == 12,
+        "TensorGraph should keep 10 binary indices and 12 total indices",
+    )
+    moved = make_tensor_graph()
+    unchanged_price = moved.index_price("e26")
+    moved.move_vertex("v1", (1.0, 2.0))
+    rebuilt = TensorGraph(dict(moved.layout), moved.indices)
+    _require(
+        moved.index_price("e26") == unchanged_price,
+        "move_vertex must not touch non-incident index prices",
+    )
+    _require(
+        math.isclose(
+            moved.total_price(), rebuilt.total_price(), rel_tol=1e-12, abs_tol=1e-12
+        ),
+        "move_vertex incremental total disagrees with a fresh TensorGraph",
+    )
+
+    layout_graph = make_layout_graph()
+    cut_value, source_side = anchored_min_cut(layout_graph, "s", "t")
+    _require(
+        math.isclose(cut_value, LAYOUT_MIN_CUT_EXPECTED, rel_tol=1e-9, abs_tol=1e-9),
+        f"unexpected anchored min cut value: {cut_value}",
+    )
+    _require(
+        "s" in source_side and "t" not in source_side,
+        "anchored_min_cut must return a source side separating s and t",
+    )
+    cut_by_side = sum(
+        spec.bits
+        for spec in layout_graph.indices.values()
+        if len(spec.parties) == 2
+        and (spec.parties[0] in source_side) != (spec.parties[1] in source_side)
+    )
+    _require(
+        math.isclose(cut_by_side, cut_value, rel_tol=1e-9, abs_tol=1e-9),
+        "source side does not realize the reported cut value",
+    )
+    collapsed = TensorGraph(
+        {
+            vertex: ((0.0, 0.0) if vertex in source_side else (1.0, 0.0))
+            for vertex in layout_graph.layout
+        },
+        layout_graph.indices,
+    )
+    _require(
+        math.isclose(
+            collapsed.total_price(), cut_value, rel_tol=1e-9, abs_tol=1e-9
+        ),
+        "collapsed two-anchor layout does not realize the min-cut value",
+    )
+
     return {
         "gf2field6_all_nonzero_inverses": True,
         "bdr8_inverse_roundtrip": True,
@@ -432,6 +737,13 @@ def sanity_checks() -> dict[str, Any]:
         "selfref_simple_cycles": len(cycles),
         "selfref_degree": str(graph.degree()),
         "truth_iterations": steps,
+        "polar_unit_point_total": unit_point,
+        "polar_ellipse_point_total": ellipse_point,
+        "tensorgraph_index_count": len(tensor_graph.indices),
+        "tensorgraph_degree_sequence": list(tensor_graph.degree_sequence()),
+        "tensorgraph_total_price": tensor_graph.total_price(),
+        "layout_min_cut_value": cut_value,
+        "layout_source_side_size": len(source_side),
     }
 
 

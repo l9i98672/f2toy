@@ -1,6 +1,6 @@
 # 猜想、证明与工具优化记录
 
-这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写第一批时测试 66 个（有限层核心另有 Lean 形式化）。第二、三批见文末，当前 main 测试 136 个。
+这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写第一批时测试 66 个（有限层核心另有 Lean 形式化）。第二至第七批见文末，当前 main 测试 161 个。
 
 ## 1. 自指图：SCC 分解定理
 
@@ -595,3 +595,102 @@ P(p)=\sum_{e\text{ 跨割}}b_e=\lambda(s,t).
 **算法.** `f2toy.layout.anchored_min_cut` 用 Edmonds–Karp 最大流求 \(\lambda(s,t)\)，并返回一个最小割的源点侧；`minimum_anchored_price` 只返回最小价格。平行二方指标按 bit 数相加；单点指标忽略；含三方或更多方的超边会抛出 `ValueError`，因为超边的半周长项不在这条定理的覆盖范围内。
 
 **测试.** `test_weighted_path_and_parallel_edges`、`test_complete_graph_and_collapsed_layout`、`test_disconnected_and_singletons`、`test_validation` 验证加权路径、平行边、完全图、断开图和输入校验。
+
+## 第七批：超图最小割与直径归一化
+
+### 23. 固定两锚点的超图最小价格等于超图最小割
+
+**设定.** `TensorGraph` 的指标可以有任意个参加者；每个指标 \(e\) 的价格为
+
+\[
+P_e(p)=\frac12\operatorname{perimeter}\bigl(\operatorname{conv}\{p_v:v\in e\}\bigr)b_e.
+\]
+
+固定两个不同顶点 \(s,t\)，要求 \(|p_s-p_t|=1\)。定义
+
+\[
+c(S)=\sum_{e:\,e\cap S\ne\varnothing,\ e\setminus S\ne\varnothing}b_e,
+\qquad
+\lambda_H(s,t)=\min_{s\in S,\ t\notin S}c(S).
+\]
+
+则
+
+\[
+\boxed{\min_{|p_s-p_t|=1}P(p)=\lambda_H(s,t)}.
+\]
+
+单点指标和零位宽指标不贡献。
+
+**几何引理.** 对任意有限点集 \(Q\subset\mathbb R^2\)，
+
+\[
+\frac12\operatorname{perimeter}(\operatorname{conv}Q)\ge\operatorname{diam}(Q).
+\]
+
+证明：取直径两端 \(p,q\)；凸包边界从 \(p\) 到 \(q\) 的两条链各自长度至少为 \(|p-q|\)，故周长至少为 \(2|p-q|\)。退化线段按周长 \(2|p-q|\) 计。
+
+**证明.**
+
+**下界.** 令 \(u=(p_t-p_s)/|p_t-p_s|\)，\(x_v=(p_v-p_s)\cdot u\)，并令
+
+\[
+S_\theta=\{v:x_v\ge\theta\},\qquad 0<\theta<1.
+\]
+
+则 \(S_\theta\) 分离 \(s,t\)。对每个指标 \(e\)，设 \(x_e^{\max}=\max_{v\in e}x_v\)、\(x_e^{\min}=\min_{v\in e}x_v\)。由几何引理和投影的 1-Lipschitz 性，
+
+\[
+\frac12\operatorname{perimeter}(\operatorname{conv}\{p_v:v\in e\})
+\ge\operatorname{diam}(e)
+\ge x_e^{\max}-x_e^{\min}.
+\]
+
+区间长度可写为层饼积分
+
+\[
+x_e^{\max}-x_e^{\min}
+=\int_0^1\mathbf1\bigl[e\cap S_\theta\ne\varnothing,\ e\setminus S_\theta\ne\varnothing\bigr]\,d\theta .
+\]
+
+乘以 \(b_e\) 并对有限个指标求和，得
+
+\[
+P(p)\ge\int_0^1c(S_\theta)\,d\theta\ge\lambda_H(s,t).
+\]
+
+**上界.** 取达到 \(\lambda_H(s,t)\) 的割 \(S^\ast\)。把 \(S^\ast\) 的所有顶点放在 \(p_s\)，补集所有顶点放在 \(p_t\)。不跨割的指标凸包退化为一点，价格 0；跨割指标凸包是长度 1 的线段，半周长 1，价格 \(b_e\)。总价 \(c(S^\ast)=\lambda_H(s,t)\)。
+
+上下界相等。算法用 Lawler 点分裂网络：每个指标加两个门节点，有限弧容量 \(b_e\)，其余弧容量 \(\infty\)，再用最大流求最小割。∎
+
+**API.** `anchored_hypergraph_min_cut`、`minimum_anchored_hypergraph_price`。`anchored_min_cut` 仍只处理二方指标。
+
+### 24. 不预选锚点、固定直径 1 的最小总价等于全局最小割
+
+**设定.** 顶点数 \(|V|\ge2\)，指标任意方。约束改为
+
+\[
+\operatorname{diam}(\{p_v:v\in V\})=1,
+\]
+
+不指定哪一对顶点是锚点。定义
+
+\[
+\lambda(G)=\min_{\varnothing\ne S\subsetneq V}c(S).
+\]
+
+则
+
+\[
+\boxed{\min_{\operatorname{diam}(p)=1}P(p)=\lambda(G)}.
+\]
+
+**证明.** 下界：取实现直径 1 的顶点对 \(s,t\)。它满足固定锚点条件，由定理 23，\(P(p)\ge\lambda_H(s,t)\ge\lambda(G)\)。
+
+上界：取达到 \(\lambda(G)\) 的非平凡割 \(S^\ast\)（存在，因为 \(|V|\ge2\)）。把 \(S^\ast\) 放到 \((0,0)\)，补集放到 \((1,0)\)。所有点对距离为 0 或 1，且两侧非空所以至少一对距离 1，故直径恰为 1。跨割指标价格 \(b_e\)，不跨割价格 0，总价 \(c(S^\ast)=\lambda(G)\)。
+
+对二方指标，\(\lambda(G)\) 就是无向带权图的全局最小割；连通无权图时等于边连通度，不连通时为 0。实现：固定首个顶点 \(r\)，\(\lambda(G)=\min_{t\ne r}\lambda_H(r,t)\)，用 \(n-1\) 次最大流。
+
+**API.** `global_min_cut`、`minimum_diameter_price`。
+
+**测试.** `tests/test_layout.py` 的 14 个测试覆盖加权二方图、任意方超图、所有有序锚点对的穷举割值对照、塌缩布局实现、全局最小割、直径归一化、退化输入和参数校验。

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.35.0 — hypergraph and diameter-normalized layout theorems; polar arc-length measure
+- Extended `PolarCostMeasure` with `measure="arc_length"` / `radial_prime` (backwards-compatible angle default), finite-difference fallback, raw vs total-arc-length normalization, and new tests.
+- Extended `layout.py`: `anchored_hypergraph_min_cut`, `minimum_anchored_hypergraph_price`, `global_min_cut`, `minimum_diameter_price`; proofs in CONJECTURES.md theorems 23–24 and LAYOUT_RESEARCH.md.
+- Exported four new layout functions at top level (83 names). Added new-module benchmarks and updated docs/math/index.md.
+- Suite now 161 tests, 95% coverage; docs and benchmark notes updated.
+
 ## 0.34.0 — minimum anchored layout = minimum cut
 - Added `f2toy.layout`: `anchored_min_cut`, `minimum_anchored_price` (Edmonds-Karp max-flow) for TensorGraphs with two-party indices only.
 - Proved theorem 22: with two anchors fixed at distance 1, minimum total bit-weighted edge price equals minimum source-sink cut capacity; collapsing each cut side attains it.
