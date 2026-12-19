@@ -4,6 +4,7 @@
 - Added Hypothesis property tests (`tests/test_properties.py`) for finite-field, period-ring and Dirichlet-count axioms; dev extra and coverage config (baseline 88%, `fail_under=85`).
 - Added `MANIFEST.in` so sdist includes docs, Lean files and tests; added `CITATION.cff`, `CONTRIBUTING.md`, GitHub issue templates and README badges.
 - Added Ruff + mypy configuration, `py.typed` marker, and CI lint/type-check steps; fixed lint/type findings.
+- CI fix: use `coverage[toml]` so reading `pyproject.toml` works on Python 3.10 (stdlib `tomllib` is 3.11+).
 
 ## 0.23.0 — rename to f2toy
 - Renamed package/module/distribution/CLI/project directory from `f2net` to `f2toy` after public name collision check.
