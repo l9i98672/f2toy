@@ -16,7 +16,7 @@
 4. `F2Toy.lean` 的整包 `import Mathlib` 改为 4 个窄导入（`Mathlib.Tactic.FinCases`、`Mathlib.Data.Fintype.Pi`、`Mathlib.Data.Fintype.Prod`、`Mathlib.Data.Fintype.BigOperators`）。本机冷缓存下编译时间从约 **427 s** 降到约 **17 s**；这使“以后把 Lean 接进 CI”从昂贵变得现实。
 5. `lean/README.md` 已更新（文件内容、两种编译方式、验证状态）。
 
-CI job 本身**没有**加进仓库：本次不能联网、也不能真的触发 GitHub Actions，加一个没跑过的 workflow 风险大于收益。下面是评估、证据和可直接照做的草案，由 lead 决定是否启用。
+**后续（2026-12-19）：** lead 已加入独立 `.github/workflows/lean.yml` 并在 GitHub Actions 上首次运行成功（run 50501748596）：mathlib cache 下载/解压约 2 分钟，`lake build` 完成 4213 jobs。下面是当时的评估与草案，保留作历史记录。
 
 ## 实际验证命令与结果
 
@@ -99,7 +99,7 @@ CI job 本身**没有**加进仓库：本次不能联网、也不能真的触发
    ```
    注意：`actions/checkout` 可复用现有 workflow 里已经钉好的 SHA；`<pin>` 以及是否改用 `leanprover/lean-action`（更省事但同样要钉 SHA）需 lead 在联网环境决定；加完后建议再跑一次 `actionlint`。若想再加 `actions/cache`，同理需钉 SHA。
 3. 如果暂时不想承担缓存下载的波动：**保持现状**（Lean 手动本地验证）也完全自洽——本次已让本地构建只需 `cd lean; lake build`（有 mathlib 缓存时约 19 s），且 `lean/NEXT` 草案随时可启用。
-4. **文档同步（不在本次可写范围，需 lead 处理）**：
+4. **文档同步（2026-12-19 已处理）**：
    - `PROOF_LEDGER.md`：有限层一行可注明幂等元/可逆元、仿射闭包已有 Lean 证明；第 19 条“Frobenius 阶与固定子域”可从“Python 测试”改为“Lean（`lean/Frobenius.lean`）+ Python 测试”；
    - `AXIOMS.md`、`BUILD_REPORT.md`、`RELEASE_CHECKLIST.md`、`CHANGELOG.md`、根 `README.md` 里“Lean 只覆盖有限层核心 / 未进 CI / 9 个 theorem”等计数与描述需要核对更新（新文件 `Frobenius.lean` 与 Lake 文件也应在目录树/清单里）；
    - 本次未改 `PROOF_LEDGER.md` 等文件是严格按可写范围执行。

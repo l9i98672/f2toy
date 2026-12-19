@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.40.0 — Lean CI enabled and first green run
+- Added `.github/workflows/lean.yml` (paths on lean/**, pinned actions/checkout, elan toolchain install, mathlib cache get, lake build; timeout 60 min).
+- GitHub Actions run 50501748596 succeeded: mathlib cache download/decompress ~2 min, lake build completed 4213 jobs; Lean 23 theorems now covered by CI.
+- Updated README/LEAN_NEXT_STEPS/PROOF_LEDGER/docs statements; no runtime/test changes, suite stays 226 tests/99% coverage.
+
 ## 0.39.0 — closing benchmarks, docs audit fixes, sdist Lean config
 - Benchmarks expanded to 44 entries (26 primary + 18 auxiliary), adding 16 anchors/profile benchmarks; baseline resampled for 0.38.0/0.39.0 code.
 - Fixed final-audit doc inconsistencies (layout export notes, multianchor export note, coverage-gaps snapshot wording, quickstart 99%, Lean/Frobenius in docs/index).

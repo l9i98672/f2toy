@@ -35,7 +35,7 @@
 - [x] **远程仓库 / 首次推送**：`origin` 已指向 `https://github.com/l9i98672/f2toy.git`，`main` 与 tag `v0.39.0` 均已 push。
 - [x] **PyPI 发布**：已通过 Trusted Publishing 发布 0.39.0；`https://pypi.org/project/f2toy/0.39.0/` 可访问；PyPI 提供 `f2toy-0.39.0-py3-none-any.whl` 与 `f2toy-0.39.0.tar.gz`；全新 venv 从 PyPI 安装后 `python -m f2toy --version` 与 `f2toy --version` 均为 `f2toy 0.39.0`。
 - [x] **CI 首次运行**：`tests` workflow 已通过（最新 run 50501289751）；后续文档提交仍会触发新 run，以 GitHub 页面为准。
-- [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
+- [x] **Lean CI**：已添加独立 `.github/workflows/lean.yml`（actions/checkout 固定 SHA；elan + mathlib cache + lake build；timeout 60 分钟）；首次运行成功（run 50501748596，cache 下载/解压约 2 分钟，`lake build` 4213 jobs 通过）。
 - [x] **sdist 内容**：`MANIFEST.in` 已包含 `docs/`、`benchmarks/`、`lean/`、全部根文档、测试与 `py.typed`；0.39.0 sdist 已在本地重新构建并确认包含这些文件。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
 - [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 main 共 226 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
