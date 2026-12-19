@@ -2,18 +2,18 @@
 
 本文件回答一个问题：**f2toy 里明确写出的 toy 命题，哪些有证明，证明在哪里，哪些不是“待证猜想”而是范围边界？**
 
-结论：截至 0.32.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
+结论：截至 0.33.0，仓库里以“猜想/命题/引理/定理”标出的 toy 陈述都有手写证明或 Lean 形式化（目前 21 条）；没有把公开数论大猜想、ATG 核心定理或未实现结构混进来。
 
 ## 已证内容
 
 | 层 | 已证内容 | 证明位置 | 复算/形式化 |
 |---|---|---|---|
 | 有限层 | \(L=\langle\rho,\mu\rangle\) 是六元交换幺半群；Frobenius 不属于 \(L\)；仿射闭包大小 384；幂等元/可逆元分类 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 5 条 | Lean 4 + Mathlib（[F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)）；Python 测试 |
-| 域层 | \(\mathbb F_{2^d}\) 的基本域运算；log/antilog 表的正确性与回退路径 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 16 条 | Python 测试逐元素核对 |
+| 域层 | \(\mathbb F_{2^d}\) 的基本域运算；log/antilog 表的正确性与回退路径；Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\) | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 16、19 条 | Python 测试逐元素核对 |
 | 2 进层 | 截断环 \(R_k\) 基本定义；提升 Frobenius 的阶恰为 6 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md) | Python 测试（含精度 3,8,14 等） |
 | Hodge toy 层 | 对角、特征值互异时稳定子空间为坐标子空间；twist 不改变弱可容许性；秩一非分歧判据 \(w=v_2(c)\) | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 2 条 | Python 测试 |
-| 周期环 toy 层 | \(R_N=\mathbb Q[t]/(t^N)\) 的逆与可逆判据；Laurent 环的单位恰为非零单项式；\(v(ab)=v(a)+v(b)\) | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 17 条 | Python 测试（精确 Fraction） |
-| 阿贝尔/adelic 层 | 单位群循环因子分解；特征数 \(\varphi(n)\)；乘积公式；高度局部公式 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 4 条 | Python 测试 + 外部参考 |
+| 周期环 toy 层 | \(R_N=\mathbb Q[t]/(t^N)\) 的逆与可逆判据；Laurent 环的单位恰为非零单项式；\(v(ab)=v(a)+v(b)\)；符号作用 \(\sigma^2=\mathrm{id}\)、toy Frobenius \(t\mapsto pt\) 为自同构 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 17、21 条 | Python 测试（精确 Fraction） |
+| 阿贝尔/adelic 层 | 单位群循环因子分解；特征数 \(\varphi(n)\)；本原特征计数公式 \(\sum_{d|n}\mu(n/d)\varphi(d)\)；乘积公式；高度局部公式 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 4、20 条 | Python 测试 + 外部参考 |
 | 标签层 | 有限循环环与仿射映射定义 | 定义本身，不含待证结构定理 | Python 测试 |
 | 代价层 | 凸包价格公式；超边价格包含单调性；正多边形/共线点公式；路径/环下界 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 11–13、15 条 | Python 测试 |
 | 极坐标测度 toy | 平均半径–面积不等式；椭圆平均代价 \(=b\)；抛物线截断积分；过原点圆环平均 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 6–8、14 条 | Python 数值/解析核对 |

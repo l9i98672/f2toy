@@ -452,3 +452,79 @@ r(\theta)=2a\cos\theta,\qquad a>0,\qquad -\frac{\pi}{2}\le\theta\le\frac{\pi}{2}
 - `adjacency()` 和 `incidence()` 返回 `dict(...)` 副本，外部修改副本不影响内部缓存。
 
 因此任意合法更新序列后，下一次查询都满足一致性。∎
+
+## 第五批：有限域、本原特征与周期环作用
+
+### 19. Frobenius 的阶与固定子域大小
+
+**命题.** 在 \(\mathbb F_q\)，\(q=2^d\) 中，Frobenius 自同构
+
+\[
+\sigma(x)=x^2
+\]
+
+的阶恰为 \(d\)；对 \(k\ge0\)，\(\sigma^k\) 的固定点集大小是
+
+\[
+2^{\gcd(d,k)}.
+\]
+
+**证明.** 特征为 2 时 \((x+y)^2=x^2+y^2\)、\((xy)^2=x^2y^2\)，故 \(\sigma\) 是域自同构；且 \(\sigma^k(x)=x^{2^k}\)。因为 \(\mathbb F_q^\times\) 的阶为 \(q-1\)，每个非零元满足 \(x^{q-1}=1\)，加上 \(0\) 得 \(x^q=x\)，所以 \(\sigma^d=\mathrm{id}\)。若存在 \(1\le m<d\) 使 \(\sigma^m=\mathrm{id}\)，则全部 \(q\) 个元素都是多项式 \(X^{2^m}-X\) 的根，但该多项式次数 \(2^m<q\)，矛盾；故阶为 \(d\)。
+
+固定点满足 \(x^{2^k}=x\)。非零固定点满足 \(x^{2^k-1}=1\)；循环群 \(\mathbb F_q^\times\) 中解的个数为
+
+\[
+\gcd(q-1,2^k-1)
+=\gcd(2^d-1,2^k-1)
+=2^{\gcd(d,k)}-1.
+\]
+
+再加上零元，固定点集大小为 \(2^{\gcd(d,k)}\)。∎
+
+### 20. 本原 Dirichlet 特征计数公式
+
+**命题.** 对 \(n\ge2\)，
+
+\[
+\#\{\text{本原特征模 }n\}
+=\sum_{d\mid n}\mu(n/d)\varphi(d).
+\]
+
+**证明.** 每个模 \(n\) 的 Dirichlet 特征都有唯一的导子 \(d\mid n\)，并且是某个本原模 \(d\) 特征的提升。于是模 \(n\) 特征总数满足
+
+\[
+\varphi(n)=\sum_{d\mid n}P(d),
+\]
+
+其中 \(P(d)\) 是本原模 \(d\) 特征的数目。由 Möbius 反演，
+
+\[
+P(n)=\sum_{d\mid n}\mu(n/d)\varphi(d).
+\]
+
+∎
+
+### 21. 周期环的符号作用与 toy Frobenius
+
+**命题.** 在 \(R_N=\mathbb Q[t]/(t^N)\) 和 \(\mathbb Q[t,t^{-1}]\) 中：
+
+1. \(\sigma(t^e)=(-1)^e t^e\) 是 \(\mathbb Q\)-代数自同构，且 \(\sigma^2=\mathrm{id}\)；
+2. \(\phi(t^e)=p^e t^e\)（\(p\ge2\) 为整数）是 \(\mathbb Q\)-代数自同构，逆为 \(t^e\mapsto p^{-e} t^e\)。
+
+**证明.** 两映射在单项式基上的系数分别为 \((-1)^e\) 和 \(p^e\)，都是非零有理数，因此作为 \(\mathbb Q\)-线性映射可逆，逆映射分别为 \((-1)^e t^e\) 和 \(p^{-e} t^e\)。又
+
+\[
+\sigma(t^et^f)=\sigma(t^{e+f})
+=(-1)^{e+f}t^{e+f}
+=\sigma(t^e)\sigma(t^f),
+\]
+
+而
+
+\[
+\phi(t^et^f)
+=p^{e+f}t^{e+f}
+=\phi(t^e)\phi(t^f),
+\]
+
+常数固定，所以二者都是环同态；可逆环同态即环自同构。\(\sigma^2(t^e)=(-1)^{2e}t^e=t^e\)。∎

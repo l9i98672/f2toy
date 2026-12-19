@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 — fifth proof batch (finite fields, primitive characters, period actions)
+- Added fifth batch to `CONJECTURES.md`: Frobenius order d and fixed-field size 2^gcd(d,k); primitive character count via Möbius inversion; sign action and toy Frobenius as Q-algebra automorphisms.
+- Updated `PROOF_LEDGER.md` (21 explicit toy claims). No runtime API changes; suite remains 136 tests, 95% coverage.
+
 ## 0.32.0 — fourth proof batch and proof ledger
 - Added fourth batch to `CONJECTURES.md`: regular-polygon/collinear price formulas, finite-field log/antilog table correctness, truncated/Laurent ring inverses and units, TensorGraph structural-cache consistency.
 - Added `PROOF_LEDGER.md`: maps all hand-proven toy claims to proof locations and separates them from Lean scope, test-only checks and out-of-scope claims.
