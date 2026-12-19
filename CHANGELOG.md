@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.24.0 — docs, benchmarks, coverage, CI hardening
 - Added Hypothesis property tests (`tests/test_properties.py`) for finite-field, period-ring and Dirichlet-count axioms; dev extra and coverage config (initial baseline 88%; current 95%, `fail_under=90`).
 - Added `MANIFEST.in` so sdist includes docs, Lean files and tests; added `CITATION.cff`, `CONTRIBUTING.md`, GitHub issue templates and README badges.
 - Added Ruff + mypy configuration, `py.typed` marker, and CI lint/type-check steps; fixed lint/type findings.
