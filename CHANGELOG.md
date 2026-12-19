@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42.0 — n=8 price-family collision found
+- Extended PRICE_FAMILY_EXHAUSTIVE.md: n=8 connected non-isomorphic pair (19 edges) collides for both induced and connected price multisets; since n<=7 is exhaustively collision-free, n=8 is the minimal general simple-graph collision size.
+- Updated docs/math/price-profile.md summary; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.41.0 — exhaustive price-family research
 - Added PRICE_FAMILY_EXHAUSTIVE.md: all unlabeled simple graphs up to n=7 have distinct induced/connected price multisets; cut spectrum first collides at n=5; trees distinguish up to n=9, first collision at n=10 (one pair), n=11 has 3/4 collision pairs.
 - Added research summary to docs/math/price-profile.md; no runtime/test changes (226 tests, 99% coverage).

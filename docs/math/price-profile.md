@@ -204,6 +204,6 @@ induced_price(path, ["v0", "v1", "v2"])  # 2.0
 
 ## 6. 穷举证据（2026-12-19 研究补充）
 
-在单位边价的简单图上，用 NetworkX 图册穷举所有顶点数 \(n\le7\) 的简单图（1+2+4+11+34+156+1044 个），induced_price_multiset 与 connected_price_multiset 都没有发现碰撞；割容量谱在 \(n=5\) 已经碰撞（三角形加悬挂边 vs 三角形加不相交边）。
+在单位边价的简单图上，用 NetworkX 图册穷举所有顶点数 \(n\le7\) 的简单图（1+2+4+11+34+156+1044 个），induced_price_multiset 与 connected_price_multiset 都没有发现碰撞；割容量谱在 \(n=5\) 已经碰撞（三角形加悬挂边 vs 三角形加不相交边）。在 \(n=8\) 找到一对连通非同构反例（各 19 条边），两种诱导价格多重集都碰撞，因此 \(n=8\) 是一般简单图上的最小碰撞顶点数。
 
 对树穷举到 \(n=11\)：\(n\le9\) 诱导/连通多重集都无碰撞；\(n=10\) 首次出现碰撞（106 棵树只有 105 个不同诱导多重集）；\(n=11\) 有 3 对/4 对碰撞。详见 [PRICE_FAMILY_EXHAUSTIVE.md](https://github.com/l9i98672/f2toy/blob/main/PRICE_FAMILY_EXHAUSTIVE.md)。
