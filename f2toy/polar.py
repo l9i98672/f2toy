@@ -96,15 +96,15 @@ class PolarCostMeasure:
 
     def circle_measure(self, a: float | None = None, b: float | None = None) -> float:
         """Concentric-circle component of the vector measure on [a, b]."""
-        left = self.theta_min if a is None else a
-        right = self.theta_max if b is None else b
-        return self._integrate(self.circle_density, left, right)
+        # p_C = pi * p_O pointwise, so one quadrature pass is enough.
+        return math.pi * self.point_measure(a, b)
 
     def vector_measure(
         self, a: float | None = None, b: float | None = None
     ) -> tuple[float, float]:
         """Vector measure ``(point, circle)`` on [a, b]."""
-        return self.point_measure(a, b), self.circle_measure(a, b)
+        point = self.point_measure(a, b)
+        return point, math.pi * point
 
     def point_total(self) -> float:
         return self.point_measure()

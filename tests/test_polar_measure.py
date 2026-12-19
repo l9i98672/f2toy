@@ -14,6 +14,10 @@ class TestPolarCostMeasure(unittest.TestCase):
         self.assertAlmostEqual(
             measure.vector_total()[1], math.pi * measure.vector_total()[0], places=10
         )
+        self.assertEqual(measure.vector_density(0.0), (1.0, math.pi))
+        self.assertEqual(measure.circle_density(0.0), math.pi)
+        self.assertEqual(measure.point_measure(0.0, 0.0), 0.0)
+        self.assertEqual(measure.circle_measure(0.0, 0.0), 0.0)
         raw = PolarCostMeasure(
             lambda t: 1.0, 0.0, 2 * math.pi, normalized=False
         )
