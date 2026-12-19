@@ -54,6 +54,7 @@ nav:
       - 2 进、Hodge 与周期环: math/padic-hodge-period.md
       - 阿贝尔、adéle 与代价: math/abelian-adelic-cost.md
       - 极坐标代价测度: math/polar-measure.md
+      - 带价格的张量图: math/tensor-graph.md
       - 软基础、自指与公理化: math/soft-selfref-truth.md
   - API 与模块导览: api.md
   - 外部参考测试: external-reference.md

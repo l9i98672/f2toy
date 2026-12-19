@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "f2toy"
-version = "0.26.0"
+version = "0.27.0"
 description = "Dependency-free Python toy toolkit: finite F2 layers, 2-adic lifts, filtered-phi-module kernels, period-ring toys and self-reference cost experiments"
 readme = "README.md"
 requires-python = ">=3.10"

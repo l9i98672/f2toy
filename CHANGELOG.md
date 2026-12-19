@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.27.0 — tensor graph and polar optimizations
+- Added `TensorGraph` and `SharedIndex`: a decorated graph/hypergraph object that preserves layout, shared-index incidence and per-index offsets/prices. Path (P4) vs star (K1,3) collision test shows equal total price but different degree sequences.
+- Added `tests/test_tensor_graph.py` (5 tests; suite now 127) and `docs/math/tensor-graph.md`.
 - Optimized `PolarCostMeasure`: `circle_measure` and `vector_measure` reuse one point quadrature pass using \(p_C=\pi p_O\); local `vector_total` went from about 1.66 ms to about 0.72 ms (about 2.3× faster).
 - Added tests for `vector_density`, `circle_density` and zero-length intervals; `f2toy/polar.py` coverage is now 100%.
 - Reduced the default Simpson node count from 4096 to 1024 after accuracy checks: classic smooth curves remain accurate to about \(10^{-12}\), while single evaluations are about 4× faster.

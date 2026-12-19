@@ -15,7 +15,7 @@ conjectures, or divination.  It is a self-contained mathematical toy that can
 be used, tested and extended.
 """
 
-__version__ = "0.26.0"
+__version__ = "0.27.0"
 
 from .abelian import (
     DirichletCharacter,
@@ -91,6 +91,7 @@ from .soft import (
     normal_form,
     soft_states,
 )
+from .tensor_graph import SharedIndex, TensorGraph
 from .truth import (
     Value,
     acyclic_solve,
@@ -124,6 +125,8 @@ __all__ = [
     "RankOneUnramifiedFilteredPhiModule",
     "Reference",
     "SelfReferenceGraph",
+    "SharedIndex",
+    "TensorGraph",
     "TruncatedBdRPlus",
     "UnitGroup",
     "Value",
