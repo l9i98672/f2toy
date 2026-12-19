@@ -528,3 +528,70 @@ P(n)=\sum_{d\mid n}\mu(n/d)\varphi(d).
 \]
 
 常数固定，所以二者都是环同态；可逆环同态即环自同构。\(\sigma^2(t^e)=(-1)^{2e}t^e=t^e\)。∎
+
+## 第六批：最小布局与最小割
+
+### 22. 固定两点的最小总价等于最小割
+
+**设定.** 设 \(G\) 是一个 `TensorGraph`，其非单点指标全部是二方指标（普通边）；每条边 \(e=\{u,v\}\) 带 bit 权 \(b_e\ge0\)。单点指标价格为 0，忽略。固定源点 \(s\) 和汇点 \(t\)，令 \(|p_s-p_t|=1\)，其余顶点位置自由。定义
+
+\[
+P(p)=\sum_{e=\{u,v\}}b_e|p_u-p_v|.
+\]
+
+**定理.** 在所有满足 \(|p_s-p_t|=1\) 的平面布局中，
+
+\[
+\boxed{\min_p P(p)=\lambda(s,t)},
+\]
+
+其中 \(\lambda(s,t)\) 是 \(G\) 中分离 \(s,t\) 的最小边割容量（容量为 \(b_e\)，平行边相加）。
+
+**证明.**
+
+**下界.** 设 \(p\) 是任意合法布局，令
+
+\[
+u=\frac{p_t-p_s}{|p_t-p_s|},\qquad
+x_v=(p_v-p_s)\cdot u.
+\]
+
+则 \(x_s=0,x_t=1\)，并且对每条边
+
+\[
+|x_u-x_v|\le |p_u-p_v|.
+\]
+
+所以
+
+\[
+P(p)\ge \sum_{e=\{u,v\}} b_e|x_u-x_v|.
+\]
+
+对 \(\theta\in(0,1)\) 令 \(S_\theta=\{v:x_v\ge\theta\}\)。因为 \(x_s=0<θ\)、\(x_t=1\geθ\)，\(S_\theta\) 是分离 \(s,t\) 的割，故其容量
+
+\[
+c(S_\theta)=\sum_{e \text{ 跨 } S_\theta} b_e\ge \lambda(s,t).
+\]
+
+由一维总变差的层饼公式，
+
+\[
+\sum_e b_e|x_u-x_v|
+=\int_0^1 c(S_\theta)\,d\theta
+\ge \lambda(s,t).
+\]
+
+故 \(P(p)\ge\lambda(s,t)\)。
+
+**上界.** 取一个达到 \(\lambda(s,t)\) 的最小割 \(S\)（\(s\in S,t\notin S\)）。把 \(S\) 中所有顶点放在 \(p_s\)，把补集中所有顶点放在 \(p_t\)。则同侧边长度为 0，跨割边长度为 1，故
+
+\[
+P(p)=\sum_{e\text{ 跨割}}b_e=\lambda(s,t).
+\]
+
+下界与上界相等，定理得证。∎
+
+**算法.** `f2toy.layout.anchored_min_cut` 用 Edmonds–Karp 最大流求 \(\lambda(s,t)\)，并返回一个最小割的源点侧；`minimum_anchored_price` 只返回最小价格。平行二方指标按 bit 数相加；单点指标忽略；含三方或更多方的超边会抛出 `ValueError`，因为超边的半周长项不在这条定理的覆盖范围内。
+
+**测试.** `test_weighted_path_and_parallel_edges`、`test_complete_graph_and_collapsed_layout`、`test_disconnected_and_singletons`、`test_validation` 验证加权路径、平行边、完全图、断开图和输入校验。

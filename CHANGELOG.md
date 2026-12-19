@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0 — minimum anchored layout = minimum cut
+- Added `f2toy.layout`: `anchored_min_cut`, `minimum_anchored_price` (Edmonds-Karp max-flow) for TensorGraphs with two-party indices only.
+- Proved theorem 22: with two anchors fixed at distance 1, minimum total bit-weighted edge price equals minimum source-sink cut capacity; collapsing each cut side attains it.
+- Added `docs/math/layout.md`, 4 tests (suite now 140; coverage 95%) and exports (79 names).
+
 ## 0.33.0 — fifth proof batch (finite fields, primitive characters, period actions)
 - Added fifth batch to `CONJECTURES.md`: Frobenius order d and fixed-field size 2^gcd(d,k); primitive character count via Möbius inversion; sign action and toy Frobenius as Q-algebra automorphisms.
 - Updated `PROOF_LEDGER.md` (21 explicit toy claims). No runtime API changes; suite remains 136 tests, 95% coverage.

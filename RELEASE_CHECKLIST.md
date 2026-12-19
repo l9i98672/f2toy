@@ -38,7 +38,7 @@
 - [ ] **Lean 未进 CI**：GitHub Actions 只跑 Python；Lean 形式化目前靠本地手动编译验证。是否加 Lean job（需要 Mathlib 缓存）由维护者决定。
 - [x] **sdist 内容**：`MANIFEST.in` 已包含 `docs/`、`benchmarks/`、`lean/`、全部根文档、测试与 `py.typed`；0.33.0 sdist 已在本地重新构建并确认包含这些文件。
 - [ ] **内部审计文件去留**：`BUILD_REPORT.md`、`PUBLIC_CHECK.md`（若最终保留）是本轮审计的过程记录。留或删由维护者定；若删除，同步更新 README 文件树和本清单。
-- [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 main 共 136 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
+- [ ] **审计记录的快照**：`BUILD_REPORT.md` 基于 PEP 639 升级前、测试数还是 71 的源码快照生成，其中“License-Expression 为空”“Ran 71 tests”等描述已过时（当前 main 共 140 个测试）；以本清单与重新构建/重跑的结果为准。若保留该文件，建议在文件内注明快照时间或更新它。
 - [ ] **实测版本范围**：本地只实测了 Python 3.12.14；`requires-python = ">=3.10"` 的其余版本依赖 CI 或维护者本机补测。
 - [x] **发布工具/环境（本机）**：sing-box 代理已开启（127.0.0.1:1080 监听）；git push main/tag 均成功；PyPI Trusted Publisher 已配置；发布与全新环境安装均已验证。`gh` 仍未安装（不影响发布）。
 

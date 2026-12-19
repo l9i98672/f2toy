@@ -41,4 +41,4 @@
 - 没有做代码许可证扫描（如 SPDX/FOSSA）或正式查重；没有做商标检索。
 - 没有初始化 git 仓库或远程 URL；CI 文件已备但未在 GitHub 实跑。
 - 数学内容仍是 toy：不等同于 OpenAI 的算术张量几何；不能声称证明数论猜想。
-- 本地验证（2026-12-17，发布文档整理时）：`python -m unittest discover -s tests` 跑完 84 个测试且通过；随后追加 4 个外部参考测试，发布时共 88 个全部通过（见 [README.md](README.md) 的“外部参考测试”）；在临时隔离 venv 中 `pip install -e .` 成功，`f2toy --version` 输出 `f2toy 0.23.0`；`lean/F2Toy.lean` 在 Lean 4.36.0 + mathlib4 v4.36.0 下编译通过。当前 main 另有 5 个 Hypothesis 属性测试和 23 个覆盖加固测试，共 136 个测试；命令与未决项见 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)。
+- 本地验证（2026-12-17，发布文档整理时）：`python -m unittest discover -s tests` 跑完 84 个测试且通过；随后追加 4 个外部参考测试，发布时共 88 个全部通过（见 [README.md](README.md) 的“外部参考测试”）；在临时隔离 venv 中 `pip install -e .` 成功，`f2toy --version` 输出 `f2toy 0.23.0`；`lean/F2Toy.lean` 在 Lean 4.36.0 + mathlib4 v4.36.0 下编译通过。当前 main 另有 5 个 Hypothesis 属性测试和 23 个覆盖加固测试，共 140 个测试；命令与未决项见 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md)。
