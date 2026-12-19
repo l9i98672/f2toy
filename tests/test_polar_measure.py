@@ -64,6 +64,38 @@ class TestPolarCostMeasure(unittest.TestCase):
         no_info = PolarCostMeasure(lambda t: 1.0, 0.0, 2 * math.pi, q=1)
         self.assertEqual(no_info.vector_total(), (0.0, 0.0))
 
+    def test_mean_radius_area_inequality(self):
+        # r(theta) = 1 + 0.5 cos(theta): mean radius = 1,
+        # area = (1/2) integral r^2 = 9*pi/8.
+        curve = PolarCostMeasure(
+            lambda t: 1 + 0.5 * math.cos(t), 0.0, 2 * math.pi
+        )
+        mean_radius = curve.point_total()
+        area = 9 * math.pi / 8
+        self.assertAlmostEqual(mean_radius, 1.0, places=9)
+        self.assertLessEqual(mean_radius**2, area / math.pi + 1e-12)
+        # Equality is attained for the unit circle.
+        circle = PolarCostMeasure(lambda t: 1.0, 0.0, 2 * math.pi)
+        self.assertAlmostEqual(
+            circle.point_total() ** 2, math.pi / math.pi, places=10
+        )
+        self.assertAlmostEqual(
+            circle.point_total() ** 2 - 1.0, 0.0, places=10
+        )
+
+    def test_truncated_parabola_integral_formula(self):
+        delta = 0.1
+        parabola = PolarCostMeasure(
+            lambda t: 1.0 / (1 + math.cos(t)),
+            -math.pi + delta,
+            math.pi - delta,
+            normalized=False,
+            quadrature_n=4096,
+        )
+        exact = 2.0 / math.tan(delta / 2)
+        self.assertAlmostEqual(parabola.point_total(), exact, places=5)
+        self.assertGreater(parabola.point_total(), 39.9)
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             PolarCostMeasure(lambda t: 1.0, 0.0, 1.0, q=0)

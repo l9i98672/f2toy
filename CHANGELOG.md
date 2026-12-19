@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0 — conjecture proofs for polar measures and TensorGraph
+- Added second batch of toy conjectures/proofs to `CONJECTURES.md`: radial mean-area inequality, focus-origin ellipse average, truncated parabola integral, path-star price collision and subdivision invariance, and TensorGraph cache consistency.
+- Added 4 tests (suite now 133; coverage remains 95%).
+
 ## 0.28.0 — incremental TensorGraph cache
 - Added `TensorGraph.add_index`, `remove_index`, `add_vertex`, `move_vertex`, `remove_vertex`.
 - Cached per-index prices and the total; adding an index computes only the new price, moving a vertex recomputes only its incident indices. Public layout/indices are read-only views to keep caches valid.

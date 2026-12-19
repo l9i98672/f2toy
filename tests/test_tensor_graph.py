@@ -161,6 +161,70 @@ class TestTensorGraph(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.add_vertex("a", (0.0, 0.0))
 
+    def test_path_star_family_and_subdivision(self):
+        for m in (3, 4, 5):
+            path = TensorGraph(
+                layout={f"v{k}": (float(k), 0.0) for k in range(m + 1)},
+                indices={
+                    f"e{k}": SharedIndex((f"v{k}", f"v{k + 1}"))
+                    for k in range(m)
+                },
+            )
+            star = TensorGraph(
+                layout={
+                    "c": (0.0, 0.0),
+                    **{
+                        f"l{k}": (
+                            math.cos(2 * math.pi * k / m),
+                            math.sin(2 * math.pi * k / m),
+                        )
+                        for k in range(m)
+                    },
+                },
+                indices={
+                    f"s{k}": SharedIndex(("c", f"l{k}")) for k in range(m)
+                },
+            )
+            self.assertAlmostEqual(path.total_price(), float(m), places=9)
+            self.assertAlmostEqual(star.total_price(), float(m), places=9)
+            self.assertEqual(path.degree_sequence(), (1, 1) + (2,) * (m - 1))
+            self.assertEqual(star.degree_sequence(), (1,) * m + (m,))
+            self.assertNotEqual(path.degree_sequence(), star.degree_sequence())
+
+        original = TensorGraph(
+            layout={"a": (0.0, 0.0), "b": (2.0, 0.0)},
+            indices={"ab": SharedIndex(("a", "b"))},
+        )
+        subdivided = TensorGraph(
+            layout={"a": (0.0, 0.0), "m": (1.0, 0.0), "b": (2.0, 0.0)},
+            indices={
+                "am": SharedIndex(("a", "m")),
+                "mb": SharedIndex(("m", "b")),
+            },
+        )
+        self.assertAlmostEqual(original.total_price(), 2.0, places=9)
+        self.assertAlmostEqual(subdivided.total_price(), 2.0, places=9)
+        self.assertEqual(original.degree_sequence(), (1, 1))
+        self.assertEqual(subdivided.degree_sequence(), (1, 1, 2))
+
+    def test_cache_matches_rebuild_after_mutations(self):
+        graph = TensorGraph(
+            layout={"a": (0.0, 0.0), "b": (1.0, 0.0), "c": (0.0, 2.0)},
+            indices={
+                "ab": SharedIndex(("a", "b")),
+                "ac": SharedIndex(("a", "c"), bits=2.0),
+            },
+        )
+        graph.add_index("bc", SharedIndex(("b", "c")))
+        graph.move_vertex("c", (3.0, 4.0))
+        graph.remove_index("ab")
+        graph.add_vertex("d", (1.0, 1.0))
+        graph.add_index("ad", SharedIndex(("a", "d")))
+        rebuilt = TensorGraph(graph.layout, graph.indices)
+        self.assertEqual(graph.prices(), rebuilt.prices())
+        self.assertAlmostEqual(graph.total_price(), rebuilt.total_price(), places=12)
+        self.assertEqual(graph.adjacency(), rebuilt.adjacency())
+
 
 if __name__ == "__main__":
     unittest.main()

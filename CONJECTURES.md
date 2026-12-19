@@ -1,6 +1,6 @@
-# 五个新猜想：陈述、证明与工具优化
+# 猜想、证明与工具优化记录
 
-这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写这批时测试 66 个，当前 main 测试 116 个（有限层核心另有 Lean 形式化）。
+这五条都是 f2toy toy 框架里的明确命题，不是 abc/ERH 那类数论猜想。每条都给出证明，并顺手做了相应的工具优化；写第一批时测试 66 个（有限层核心另有 Lean 形式化）。第二批见文末，当前 main 测试 133 个。
 
 ## 1. 自指图：SCC 分解定理
 
@@ -81,3 +81,160 @@ I^2=I,\quad \rho^2=I\ne\rho,\quad (\mu^2)^2=\mu^4=\mu^2,
 
 - 五条均已写入代码/文档/测试；与之前已证的两条（奇负环二重覆盖判定、Kleene 迭代界）不同批，合计本会话已证 7 条 toy 命题。
 - 这五条都是相对 f2toy 定义与有限计算成立的命题；没有涉及非分歧分歧扩张、admissible 表示、周期环或数论大猜想。
+
+## 第二批：极坐标测度与张量图
+
+以下四条是数学命题，最后一条是缓存算法的正确性引理。它们都只依赖 f2toy 里的定义，不涉及公开数论大猜想。
+
+### 6. 极坐标平均半径与面积的不等式
+
+**猜想.** 设 \(r(\theta)\ge0\) 连续且 \(2\pi\)-周期，对应星形区域面积为
+
+\[
+A=\frac12\int_0^{2\pi}r(\theta)^2\,d\theta.
+\]
+
+令平均半径
+
+\[
+\bar r=\frac1{2\pi}\int_0^{2\pi}r(\theta)\,d\theta.
+\]
+
+则
+
+\[
+\bar r^2\le\frac{A}{\pi},
+\]
+
+且等号成立当且仅当 \(r\) 为常数（以原点为圆心的圆）。
+
+**证明.** 由 Cauchy–Schwarz：
+
+\[
+\left(\int_0^{2\pi}r(\theta)\cdot1\,d\theta\right)^2
+\le
+\left(\int_0^{2\pi}r(\theta)^2\,d\theta\right)
+\left(\int_0^{2\pi}1\,d\theta\right)
+=2A\cdot2\pi.
+\]
+
+两边除以 \((2\pi)^2\) 得 \(\bar r^2\le A/\pi\)。等号当且仅当 \(r\) 与常数函数线性相关，即 \(r\) 几乎处处为非负常数；连续性保证它是常数。∎
+
+**测试.** `test_mean_radius_area_inequality` 对 \(r=1+\frac12\cos\theta\) 检查 \(\bar r=1\)、\(A=9\pi/8\)、\(\bar r^2\le A/\pi\)；对单位圆检查等号。
+
+### 7. 焦点在原点椭圆的平均点代价
+
+**猜想.** 设
+
+\[
+r(\theta)=\frac{a(1-e^2)}{1+e\cos\theta},\qquad 0<e<1,
+\]
+
+则归一化角测度下
+
+\[
+\bar p_O=\frac1{2\pi}\int_0^{2\pi}r(\theta)\,d\theta
+=a\sqrt{1-e^2}=:b.
+\]
+
+**证明.** 用 \(t=\tan(\theta/2)\)，有
+
+\[
+\int_0^{2\pi}\frac{d\theta}{1+e\cos\theta}
+=2\int_{-\infty}^{\infty}
+\frac{dt}{(1+e)+(1-e)t^2}
+=\frac{2\pi}{\sqrt{1-e^2}}.
+\]
+
+（最后一步对 \(t=\sqrt{(1+e)/(1-e)}\,u\) 用 \(\int_{-\infty}^{\infty}du/(1+u^2)=\pi\)。）
+乘以 \(a(1-e^2)/(2\pi)\) 即得
+
+\[
+\bar p_O=a(1-e^2)\cdot\frac{1}{\sqrt{1-e^2}}
+=a\sqrt{1-e^2}=b.
+\]
+
+∎
+
+**测试.** `test_ellipse_focus_at_origin` 对 \(a=1,e=0.6\) 比较 \(\bar p_O\) 与 \(b=0.8\)，误差约 \(10^{-15}\)。
+
+### 8. 抛物线截断积分公式
+
+**猜想.** 对 \(\ell>0\) 和 \(0<\delta<\pi\)，
+
+\[
+\int_{-\pi+\delta}^{\pi-\delta}\frac{\ell\,d\theta}{1+\cos\theta}
+=2\ell\cot\frac{\delta}{2},
+\]
+
+因此截断总代价按 \(2\ell\cot(\delta/2)\sim 4\ell/\delta\) 发散；整个无限分支没有有限平均点代价。
+
+**证明.** 用 \(1+\cos\theta=2\cos^2(\theta/2)\)，故被积函数为
+
+\[
+\frac{\ell}{2}\sec^2(\theta/2)=\ell\frac{d}{d\theta}\tan(\theta/2).
+\]
+
+于是积分为
+
+\[
+\ell\left[\tan(\theta/2)\right]_{-\pi+\delta}^{\pi-\delta}
+=\ell\left(\cot\frac{\delta}{2}+\cot\frac{\delta}{2}\right)
+=2\ell\cot\frac{\delta}{2}.
+\]
+
+当 \(\delta\to0^+\) 时 \(\cot(\delta/2)\sim2/\delta\)，故发散。∎
+
+**测试.** `test_truncated_parabola_integral_formula` 对 \(\delta=0.1,\ell=1\) 比较数值与 \(2\cot(0.05)\)，使用 4096 点 Simpson，误差约 \(2.6\times10^{-7}\)。
+
+### 9. 路径图-星形图的同价族与细分不变性
+
+**猜想.** 对每个整数 \(m\ge3\)：
+
+1. 由 \(m\) 条单位长度二方指标组成的路径图 \(P_{m+1}\) 与星形图 \(K_{1,m}\)，在所有边共享 1 bit 时总价都等于 \(m\)，但二者不同构。
+2. 若把一条二方指标 \(\{u,v\}\) 替换为 \(\{u,w\},\{w,v\}\)，其中 \(w\) 在线段 \(uv\) 上，则总价不变，但图结构通常改变。
+
+**证明.**
+
+1. 路径图的边长为 1，总价为 \(\sum_{i=1}^m1=m\)；星形图每条边也是 1，总价同样为 \(m\)。路径图度序列为
+   \[
+   (1,1,\underbrace{2,\dots,2}_{m-1}),
+   \]
+   星形图度序列为
+   \[
+   (\underbrace{1,\dots,1}_{m},m).
+   \]
+   当 \(m\ge3\) 时二者不同，故非同构。
+2. 边 \(\{u,v\}\) 的 1 bit 价格是 \(|uv|\)。若 \(w\) 在线段 \(uv\) 上，则
+   \[
+   |uw|+|wv|=|uv|.
+   \]
+   新图的两条边总价与原来相等；顶点数和度序列通常改变。∎
+
+**测试.** `test_path_star_family_and_subdivision` 对 \(m=3,4,5\) 检查总价、度序列和不同构；并检查把长度 2 的一条边在单位点细分后总价仍为 2、度序列从 \((1,1)\) 变为 \((1,1,2)\)。
+
+### 10. TensorGraph 增量缓存一致性
+
+**引理.** 对 `TensorGraph` 的任意合法更新序列（`add_index`、`remove_index`、`add_vertex`、`move_vertex`、`remove_vertex`），缓存满足：
+
+\[
+\texttt{index\_price(e)}
+=\operatorname{price}(\text{当前 }\texttt{layout},\text{当前 }e),
+\]
+
+且
+
+\[
+\texttt{total\_price()}
+=\operatorname{fsum}_e\texttt{index\_price(e)}.
+\]
+
+**证明.** 初始化时对全部指标计算并缓存，总价用 `math.fsum` 计算。归纳假设当前缓存正确，逐项检查更新：
+
+- `add_index`：布局不变，旧指标价格不变；只计算新指标价格，然后由全部缓存重算总价；
+- `remove_index`：只删除对应缓存项，重算总价；
+- `add_vertex`：新顶点不参与任何现有指标，旧价格不变；
+- `move_vertex`：只改变包含该顶点的指标价格，逐个重算这些指标；其他指标不受影响，然后重算总价；
+- `remove_vertex`：仅允许孤立点，因此不影响任何指标价格。∎
+
+**测试.** `test_cache_and_incremental_updates` 检查每步更新后的单指标价格与总价；`test_cache_matches_rebuild_after_mutations` 在一串混合更新后与重新构造的 `TensorGraph` 比较 `prices()`、`total_price()` 和 `adjacency()`。
