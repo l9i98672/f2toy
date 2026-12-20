@@ -9,6 +9,7 @@ defaultTargets = [
   "WilsonGeneral",
   "WilsonTwo",
   "FrobeniusNotInL",
+  "WilsonComposite",
 ]
 
 [[require]]
@@ -46,4 +47,8 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "FrobeniusNotInL"
+allowNonModules = true
+
+[[lean_lib]]
+name = "WilsonComposite"
 allowNonModules = true

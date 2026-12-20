@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。六个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。九个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -67,6 +67,14 @@
 - `frobEquiv_order`：\(\mathbb F_{64}\) 上 Frobenius 的阶为 6；
 - 证明用阶与共轭：Frobenius 阶为 6，故共轭后平方不为 `id`；而 \(L\) 的六个映射中只有 `id` 和 `rho` 是双射，且两者平方均为 `id`，矛盾。研究记录见 [FROBENIUS_NOT_IN_L_RESEARCH.md](../FROBENIUS_NOT_IN_L_RESEARCH.md)。
 
+## `WilsonComposite.lean` — 广义 Wilson 全分类（23 个 theorem）
+
+- `WilsonNegOneModuli n`: `n = 1 ∨ n = 2 ∨ n = 4 ∨ ∃ p k, p.Prime ∧ p ≠ 2 ∧ 1 ≤ k ∧ (n = p^k ∨ n = 2*p^k)`；
+- `prod_univ_units_zmod_classification_of_pos`：`n ≥ 1` 时，单位乘积为 `-1` 当且仅当 `n` 在上述例外列表，否则为 `1`；
+- 环内版本 `prod_univ_units_coe_zmod_eq_neg_one_iff_of_pos`；
+- 关键引理：两个互异非平凡对合使全群乘积为 1、互素合数模的 CRT 乘积、`2 * 奇数` 情形、奇素数幂、`2^k (k≥3)`；
+- 边界：`n=0` 不纳入；`n=1,2` 中 `-1=1`，分类仍一致。研究记录见 [WILSON_COMPOSITE_RESEARCH.md](../WILSON_COMPOSITE_RESEARCH.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -90,9 +98,10 @@ lake env lean <repo>/lean/QuadraticResidues.lean
 lake env lean <repo>/lean/WilsonGeneral.lean
 lake env lean <repo>/lean/WilsonTwo.lean
 lake env lean <repo>/lean/FrobeniusNotInL.lean
+lake env lean <repo>/lean/WilsonComposite.lean
 ```
 
-八个文件均无输出即通过（exit 0）。
+九个文件均无输出即通过（exit 0）。
 
 ## 验证状态（2026-12-20，本地 + GitHub Actions）
 
@@ -103,4 +112,4 @@ lake env lean <repo>/lean/FrobeniusNotInL.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、奇素数幂及 \(2^k\) 单位群乘积（广义 Wilson），共 **101 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、以及**一般合数模的广义 Wilson 全分类**，共 **124 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进提升、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

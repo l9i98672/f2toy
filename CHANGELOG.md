@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.0 — general composite-modulus Wilson classification
+- Added lean/WilsonComposite.lean (23 theorem): for n >= 1, product of all units in ZMod n equals -1 iff n is 1, 2, 4, p^k or 2*p^k (odd prime p, k>=1); otherwise 1. Covers 2-torsion product, CRT coprime factors, 2*odd, odd prime powers and 2^k (k>=3).
+- Added WILSON_COMPOSITE_RESEARCH.md; Lake default targets now include 9 modules; Lean theorem/lemma count 124; local compile and CI success; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.49.0 — Frobenius not in L and p=2 Wilson
 - Added lean/FrobeniusNotInL.lean (28 theorem/lemma): for any bijection State ≃ GaloisField 2 6, the transferred Frobenius is not one of the six sixMap elements; Frobenius not in L; Frobenius order 6 in F64.
 - Added lean/WilsonTwo.lean (15 theorem): generalized Wilson for 2^k: product of units is -1 for k<=2 and 1 for k>=3; complete involution classification for k>=3 (4 solutions), with k=1,2 handled explicitly.
