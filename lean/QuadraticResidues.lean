@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.NumberTheory.LegendreSymbol.Basic
+import NumberTheory
 
 /-!
 # Quadratic residues in `ZMod p`, including zero
@@ -21,11 +22,10 @@ For an odd prime `p` this file proves:
 are exactly the squares of units of `(ZMod p)ˣ`.  The resulting equivalence
 `{x : ZMod p // IsSquare x} ≃ Option {u : (ZMod p)ˣ // ∃ v, v ^ 2 = u}` together
 with `Nat.card_option` gives the count as the unit count plus one.  The unit
-count is proved locally in `card_squares_units'`: the same argument as
-`F2Toy.card_squares_units` in `NumberTheory.lean` (squaring is the image of
-`powMonoidHom 2` on the cyclic unit group), restated here so that this file
-compiles standalone with `lake env lean` without a prebuilt `NumberTheory`
-module.
+count is reused from `F2Toy.card_squares_units` in `NumberTheory.lean`
+(squaring is the image of `powMonoidHom 2` on the cyclic unit group);
+`card_squares_units'` is kept as a one-line compatibility alias.  Building
+this file therefore requires `NumberTheory.olean`.
 
 `isSquare_neg_one_iff_mod_four` is derived from Mathlib's Euler criterion
 (`ZMod.euler_criterion`) together with parity of `p / 2`
@@ -43,24 +43,10 @@ namespace F2Toy
 /-- For an odd prime `p`, exactly `(p - 1) / 2` units of `ZMod p` are squares
 of units.
 
-This is a local restatement of `F2Toy.card_squares_units` from
-`NumberTheory.lean`, kept here so that this file compiles standalone.  The
-proof counts the image of `powMonoidHom 2` on the cyclic group `(ZMod p)ˣ`. -/
+This is an alias for `F2Toy.card_squares_units` from `NumberTheory.lean`. -/
 theorem card_squares_units' (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
-    Nat.card {u : (ZMod p)ˣ // ∃ v : (ZMod p)ˣ, v ^ 2 = u} = (p - 1) / 2 := by
-  classical
-  have hcard : Nat.card {u : (ZMod p)ˣ // ∃ v : (ZMod p)ˣ, v ^ 2 = u} =
-      Nat.card (powMonoidHom 2 : (ZMod p)ˣ →* (ZMod p)ˣ).range := by
-    refine Nat.card_congr (Equiv.subtypeEquivRight ?_)
-    intro u
-    simp only [MonoidHom.mem_range, powMonoidHom_apply]
-  rw [hcard, IsCyclic.card_powMonoidHom_range, Nat.card_units, Nat.card_zmod]
-  have hpodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two hp
-  have htwo : 2 ∣ p - 1 := by
-    obtain ⟨k, hk⟩ := hpodd
-    use k
-    omega
-  rw [Nat.gcd_eq_right_iff_dvd.mpr htwo]
+    Nat.card {u : (ZMod p)ˣ // ∃ v : (ZMod p)ˣ, v ^ 2 = u} = (p - 1) / 2 :=
+  card_squares_units p hp
 
 /-- For an odd prime `p`, the set of squares in `ZMod p`, including `0`,
 has `(p + 1) / 2` elements.

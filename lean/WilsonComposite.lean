@@ -1,4 +1,6 @@
 import Mathlib.RingTheory.ZMod.UnitsCyclic
+import WilsonGeneral
+import WilsonTwo
 
 /-!
 # Generalized Wilson theorem for composite moduli
@@ -21,6 +23,10 @@ The main group-theoretic input is
 with two distinct nontrivial involutions has product of all elements equal
 to `1` (the `2`-torsion product theorem).
 
+The odd-prime-power and powers-of-two inputs are reused from `WilsonGeneral.lean`
+and `WilsonTwo.lean`; the `_composite` names below are kept as one-line
+compatibility aliases.
+
 No new axioms are introduced.
 -/
 
@@ -29,31 +35,12 @@ namespace F2Toy
 open Finset
 
 /-- In a finite commutative group, the product of all elements equals the product of
-the elements fixed by inversion (the involutions `x` with `x ^ 2 = 1`). -/
+the elements fixed by inversion (the involutions `x` with `x ^ 2 = 1`). Alias for
+`prod_univ_eq_prod_filter_inv_eq` from `WilsonGeneral.lean`. -/
 theorem prod_univ_eq_prod_filter_inv_eq_composite {G : Type*} [CommGroup G] [Fintype G]
     [DecidableEq G] :
-    ∏ x : G, x = ∏ x ∈ Finset.univ.filter (fun x : G => x⁻¹ = x), x := by
-  classical
-  set T : Finset G := Finset.univ.filter (fun x : G => x⁻¹ = x)
-  have hST : ∏ x ∈ Finset.univ \ T, x = 1 := by
-    refine Finset.prod_involution (fun a _ => a⁻¹) ?_ ?_ ?_ ?_
-    · intro a ha
-      simp
-    · intro a ha ha1
-      have h : a ∉ T := (Finset.mem_sdiff.mp ha).2
-      simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at h
-      exact h
-    · intro a ha
-      have h : a ∉ T := (Finset.mem_sdiff.mp ha).2
-      simp only [T, Finset.mem_filter, Finset.mem_univ, true_and] at h
-      simp only [T, Finset.mem_sdiff, Finset.mem_univ, Finset.mem_filter, true_and, inv_inv]
-      intro h'
-      exact h h'.symm
-    · intro a ha
-      simp
-  have h := Finset.prod_sdiff (f := fun x : G => x) (Finset.subset_univ T)
-  rw [hST, one_mul] at h
-  exact h.symm
+    ∏ x : G, x = ∏ x ∈ Finset.univ.filter (fun x : G => x⁻¹ = x), x :=
+  prod_univ_eq_prod_filter_inv_eq
 
 /-- **The `2`-torsion product theorem.**  If a finite commutative group has two
 distinct nontrivial involutions `a` and `b`, then the product of all its elements
@@ -65,7 +52,7 @@ theorem prod_univ_eq_one_of_two_distinct_involutions {G : Type*} [CommGroup G] [
   classical
   have haa : a * a = 1 := by simpa [pow_two] using ha2
   have hbb : b * b = 1 := by simpa [pow_two] using hb2
-  rw [prod_univ_eq_prod_filter_inv_eq_composite]
+  rw [prod_univ_eq_prod_filter_inv_eq]
   set T : Finset G := Finset.univ.filter (fun x : G => x⁻¹ = x)
   set V : Finset G := ({1, a, b, a * b} : Finset G)
   -- Every element of `V` is an involution.
@@ -320,194 +307,21 @@ theorem prod_univ_units_zmod_two_mul_odd_eq_one_iff {m : ℕ} [NeZero m] (hm : O
 
 /-! ### Odd prime powers -/
 
-private theorem isCyclic_prod_univ_eq_of_sq_eq_one {G : Type*} [CommGroup G] [Fintype G]
-    [IsCyclic G] {y : G} (hy : y ^ 2 = 1) (hy1 : y ≠ 1) :
-    y = ∏ x : G, x := by
-  classical
-  rw [prod_univ_eq_prod_filter_inv_eq_composite]
-  set T : Finset G := Finset.univ.filter (fun x : G => x⁻¹ = x)
-  have hyT : y ∈ T := by
-    simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, inv_eq_iff_mul_eq_one]
-    simpa [pow_two] using hy
-  have h1T : (1 : G) ∈ T := by simp [T]
-  have hsub : ({1, y} : Finset G) ⊆ T := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl
-    · exact h1T
-    · exact hyT
-  have hcardT : T.card ≤ 2 := by
-    have hTcard : T.card = Fintype.card {x : G // x⁻¹ = x} := by
-      rw [Fintype.card_subtype]
-    have hker : Fintype.card {x : G // x⁻¹ = x} = Fintype.card (powMonoidHom 2 : G →* G).ker := by
-      refine Fintype.card_congr (Equiv.subtypeEquivRight ?_)
-      intro x
-      simp [MonoidHom.mem_ker, powMonoidHom_apply, pow_two, inv_eq_iff_mul_eq_one]
-    rw [hTcard, hker, ← Nat.card_eq_fintype_card, IsCyclic.card_powMonoidHom_ker]
-    exact Nat.le_of_dvd (by norm_num) (Nat.gcd_dvd_right _ _)
-  have hpair : T = {1, y} := by
-    refine (Finset.eq_of_subset_of_card_le hsub ?_).symm
-    rw [Finset.card_pair (Ne.symm hy1)]
-    exact hcardT
-  rw [hpair, Finset.prod_pair (Ne.symm hy1)]
-  simp
-
-private lemma two_lt_prime_pow_composite {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) {k : ℕ}
-    (hk : 1 ≤ k) : 2 < p ^ k := by
-  have h3 : 3 ≤ p := by
-    have := hp.two_le
-    omega
-  have hle : p ≤ p ^ k := Nat.le_self_pow (by omega) p
-  omega
-
 /-- Generalized Wilson theorem for odd prime powers: for an odd prime `p` and `k ≥ 1`,
-the product of all units modulo `p ^ k` is `-1`. -/
+the product of all units modulo `p ^ k` is `-1`. Alias for
+`prod_univ_units_zmod_prime_pow_eq_neg_one` from `WilsonGeneral.lean`. -/
 theorem prod_univ_units_zmod_prime_pow_eq_neg_one_composite (p k : ℕ) [Fact p.Prime]
     (hp2 : p ≠ 2) (hk : 1 ≤ k) :
-    ∏ x : (ZMod (p ^ k))ˣ, x = -1 := by
-  classical
-  have hp : p.Prime := Fact.out
-  have : Fact (2 < p ^ k) := ⟨two_lt_prime_pow_composite hp hp2 hk⟩
-  have hcyc : IsCyclic (ZMod (p ^ k))ˣ := ZMod.isCyclic_units_of_prime_pow p hp hp2 k
-  symm
-  refine isCyclic_prod_univ_eq_of_sq_eq_one ?_ ?_
-  · simp
-  · intro h
-    refine (ZMod.neg_one_ne_one (n := p ^ k)) ?_
-    exact congrArg (Units.val : (ZMod (p ^ k))ˣ → ZMod (p ^ k)) h
+    ∏ x : (ZMod (p ^ k))ˣ, x = -1 :=
+  prod_univ_units_zmod_prime_pow_eq_neg_one p k hp2 hk
 
 /-! ### Powers of two -/
 
-private lemma sq_two_pow_sub_one_composite (k : ℕ) (hk : 2 ≤ k) :
-    ((2 : ZMod (2 ^ k)) ^ (k - 1)) ^ 2 = 0 := by
-  rw [← pow_mul]
-  rw [show (k - 1) * 2 = k + (k - 2) by omega, pow_add]
-  have hkzero : (2 : ZMod (2 ^ k)) ^ k = 0 := by
-    have hcast : ((2 ^ k : ℕ) : ZMod (2 ^ k)) = (2 : ZMod (2 ^ k)) ^ k := by
-      rw [Nat.cast_pow]
-      norm_num
-    rw [← hcast]
-    exact ZMod.natCast_self _
-  rw [hkzero, zero_mul]
-
-private lemma two_mul_two_pow_sub_one_composite (k : ℕ) (hk : 1 ≤ k) :
-    (2 : ZMod (2 ^ k)) * (2 : ZMod (2 ^ k)) ^ (k - 1) = 0 := by
-  have hpow : (2 : ZMod (2 ^ k)) * (2 : ZMod (2 ^ k)) ^ (k - 1) =
-      (2 : ZMod (2 ^ k)) ^ k := by
-    rw [mul_comm, ← pow_succ, show k - 1 + 1 = k by omega]
-  rw [hpow]
-  have hcast : ((2 ^ k : ℕ) : ZMod (2 ^ k)) = (2 : ZMod (2 ^ k)) ^ k := by
-    rw [Nat.cast_pow]
-    norm_num
-  rw [← hcast]
-  exact ZMod.natCast_self _
-
-private lemma two_pow_half_ne_zero_composite (k : ℕ) (hk : 1 ≤ k) :
-    (2 : ZMod (2 ^ k)) ^ (k - 1) ≠ 0 := by
-  have hcast : (2 : ZMod (2 ^ k)) ^ (k - 1) =
-      ((2 ^ (k - 1) : ℕ) : ZMod (2 ^ k)) := by
-    rw [Nat.cast_pow]
-    norm_num
-  rw [hcast]
-  intro hzero
-  rw [ZMod.natCast_eq_zero_iff] at hzero
-  have hpos : 0 < 2 ^ (k - 1) := by positivity
-  have hle := Nat.le_of_dvd hpos hzero
-  have hlt : 2 ^ (k - 1) < 2 ^ k := Nat.pow_lt_pow_right (by norm_num) (by omega)
-  omega
-
-private lemma two_pow_half_add_two_ne_zero_composite (k : ℕ) (hk : 3 ≤ k) :
-    (2 : ZMod (2 ^ k)) ^ (k - 1) + 2 ≠ 0 := by
-  have hcast : (2 : ZMod (2 ^ k)) ^ (k - 1) + 2 =
-      ((2 ^ (k - 1) + 2 : ℕ) : ZMod (2 ^ k)) := by
-    rw [Nat.cast_add, Nat.cast_pow]
-    norm_num
-  rw [hcast]
-  intro hzero
-  rw [ZMod.natCast_eq_zero_iff] at hzero
-  have hpos : 0 < 2 ^ (k - 1) + 2 := by positivity
-  have hle := Nat.le_of_dvd hpos hzero
-  have hA : 4 ≤ 2 ^ (k - 1) := by
-    calc 4 = 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hkpow : 2 ^ k = 2 ^ (k - 1) * 2 := by
-    conv_lhs => rw [show k = (k - 1) + 1 by omega]
-    rw [pow_succ]
-  omega
-
-/-- The unit `1 + 2 ^ (k - 1)` of `ZMod (2 ^ k)`, for `k ≥ 3`. -/
-private def unitOneAddHalf_composite (k : ℕ) (hk : 3 ≤ k) : (ZMod (2 ^ k))ˣ :=
-  ZMod.unitOfCoprime (1 + 2 ^ (k - 1)) (by
-    refine Nat.Coprime.pow_right k (Nat.coprime_comm.mp (Nat.prime_two.coprime_iff_not_dvd.mpr ?_))
-    have h2 : 2 ∣ 2 ^ (k - 1) := by
-      refine ⟨2 ^ (k - 2), ?_⟩
-      rw [show k - 1 = (k - 2) + 1 by omega, pow_succ]
-      ring
-    intro h
-    have h1 : 2 ∣ 1 := by
-      have := Nat.dvd_sub h h2
-      rwa [show 1 + 2 ^ (k - 1) - 2 ^ (k - 1) = 1 by omega] at this
-    omega)
-
-@[simp]
-private theorem coe_unitOneAddHalf_composite (k : ℕ) (hk : 3 ≤ k) :
-    ((unitOneAddHalf_composite k hk : (ZMod (2 ^ k))ˣ) : ZMod (2 ^ k)) =
-      1 + (2 : ZMod (2 ^ k)) ^ (k - 1) := by
-  simp only [unitOneAddHalf_composite, ZMod.coe_unitOfCoprime]
-  push_cast
-  rfl
-
-private lemma unitOneAddHalf_ne_one_composite (k : ℕ) (hk : 3 ≤ k) :
-    unitOneAddHalf_composite k hk ≠ 1 := by
-  intro hEq
-  have hc : (1 : ZMod (2 ^ k)) + (2 : ZMod (2 ^ k)) ^ (k - 1) = 1 := by
-    have := congrArg Units.val hEq
-    simpa using this
-  have hzero : (2 : ZMod (2 ^ k)) ^ (k - 1) = 0 := by
-    calc (2 : ZMod (2 ^ k)) ^ (k - 1)
-        = (1 + (2 : ZMod (2 ^ k)) ^ (k - 1)) - 1 := by ring
-      _ = 0 := by rw [hc, sub_self]
-  exact two_pow_half_ne_zero_composite k (by omega) hzero
-
-private lemma unitOneAddHalf_ne_neg_one_composite (k : ℕ) (hk : 3 ≤ k) :
-    unitOneAddHalf_composite k hk ≠ -1 := by
-  intro hEq
-  have hc : (1 : ZMod (2 ^ k)) + (2 : ZMod (2 ^ k)) ^ (k - 1) = -1 := by
-    have := congrArg Units.val hEq
-    simpa using this
-  have hzero : (2 : ZMod (2 ^ k)) ^ (k - 1) + 2 = 0 := by
-    calc (2 : ZMod (2 ^ k)) ^ (k - 1) + 2
-        = (1 + (2 : ZMod (2 ^ k)) ^ (k - 1)) - (-1) := by ring
-      _ = 0 := by rw [hc, sub_self]
-  exact two_pow_half_add_two_ne_zero_composite k hk hzero
-
-/-- For `k ≥ 3`, the product of all units modulo `2 ^ k` is `1`. -/
+/-- For `k ≥ 3`, the product of all units modulo `2 ^ k` is `1`. Alias for
+`prod_univ_units_zmod_two_pow_eq_one` from `WilsonTwo.lean`. -/
 theorem prod_univ_units_zmod_two_pow_eq_one_composite (k : ℕ) (hk : 3 ≤ k) :
-    ∏ x : (ZMod (2 ^ k))ˣ, x = 1 := by
-  classical
-  have hfact : Fact (2 < 2 ^ k) := ⟨by
-    calc 2 < 2 ^ 3 := by norm_num
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk⟩
-  have hneg1 : (-1 : (ZMod (2 ^ k))ˣ) ≠ 1 := by
-    intro hEq
-    exact (ZMod.neg_one_ne_one (n := 2 ^ k)) (by simpa using congrArg Units.val hEq)
-  have hu2 : (unitOneAddHalf_composite k hk) ^ 2 = 1 := by
-    apply Units.ext
-    rw [Units.val_pow_eq_pow_val, coe_unitOneAddHalf_composite]
-    have hh2 : ((2 : ZMod (2 ^ k)) ^ (k - 1)) ^ 2 = 0 :=
-      sq_two_pow_sub_one_composite k (by omega)
-    have h2h : (2 : ZMod (2 ^ k)) * (2 : ZMod (2 ^ k)) ^ (k - 1) = 0 :=
-      two_mul_two_pow_sub_one_composite k (by omega)
-    calc (1 + (2 : ZMod (2 ^ k)) ^ (k - 1)) ^ 2
-        = 1 + (2 : ZMod (2 ^ k)) * (2 : ZMod (2 ^ k)) ^ (k - 1) +
-            ((2 : ZMod (2 ^ k)) ^ (k - 1)) ^ 2 := by ring
-      _ = 1 := by rw [h2h, hh2]; ring
-  have hu1 : unitOneAddHalf_composite k hk ≠ 1 :=
-    unitOneAddHalf_ne_one_composite k hk
-  have hun : unitOneAddHalf_composite k hk ≠ -1 :=
-    unitOneAddHalf_ne_neg_one_composite k hk
-  exact prod_univ_eq_one_of_two_distinct_involutions (a := (-1 : (ZMod (2 ^ k))ˣ))
-    (b := unitOneAddHalf_composite k hk) (by simp) hu2 hneg1 hu1 (Ne.symm hun)
+    ∏ x : (ZMod (2 ^ k))ˣ, x = 1 :=
+  prod_univ_units_zmod_two_pow_eq_one k hk
 
 /-! ### Small moduli and the number-theoretic splitting lemma -/
 
@@ -521,10 +335,12 @@ theorem prod_univ_units_zmod_one_eq_neg_one :
     ∏ x : (ZMod 1)ˣ, x = -1 := by decide
 
 theorem prod_univ_units_zmod_two_eq_neg_one_composite :
-    ∏ x : (ZMod 2)ˣ, x = -1 := by decide
+    ∏ x : (ZMod 2)ˣ, x = -1 :=
+  prod_univ_units_zmod_two_eq_neg_one
 
 theorem prod_univ_units_zmod_four_eq_neg_one_composite :
-    ∏ x : (ZMod 4)ˣ, x = -1 := by decide
+    ∏ x : (ZMod 4)ˣ, x = -1 :=
+  prod_univ_units_zmod_four_eq_neg_one
 
 /-- Any `n ≥ 1` which is neither a power of `2` nor a modulus in
 `WilsonNegOneModuli` splits as a product of two coprime numbers both larger than `2`. -/
@@ -606,17 +422,17 @@ theorem prod_univ_units_zmod_classification (n : ℕ) [NeZero n] :
     · subst h1
       exact prod_univ_units_zmod_one_eq_neg_one
     · subst h2
-      exact prod_univ_units_zmod_two_eq_neg_one_composite
+      exact prod_univ_units_zmod_two_eq_neg_one
     · subst h4
-      exact prod_univ_units_zmod_four_eq_neg_one_composite
+      exact prod_univ_units_zmod_four_eq_neg_one
     · have : Fact p.Prime := ⟨hp⟩
       have hoddp : Odd p := hp.odd_iff.mpr (by
         have := hp.two_le
         omega)
       rcases hmul with rfl | rfl
-      · exact prod_univ_units_zmod_prime_pow_eq_neg_one_composite p k hp2 hk
+      · exact prod_univ_units_zmod_prime_pow_eq_neg_one p k hp2 hk
       · rw [prod_univ_units_zmod_two_mul_odd_eq_neg_one_iff (hoddp.pow)]
-        exact prod_univ_units_zmod_prime_pow_eq_neg_one_composite p k hp2 hk
+        exact prod_univ_units_zmod_prime_pow_eq_neg_one p k hp2 hk
   · simp only [hS, ↓reduceIte]
     have hn : 1 ≤ n := NeZero.pos n
     rcases exists_coprime_split_or_two_pow hn hS with ⟨a, ha⟩ | ⟨m, k, hm, hk, hmk, hcop⟩
@@ -628,7 +444,7 @@ theorem prod_univ_units_zmod_classification (n : ℕ) [NeZero n] :
         · exact hS (by simp [WilsonNegOneModuli])
         · exact hS (by simp [WilsonNegOneModuli])
         · exact hS (by simp [WilsonNegOneModuli])
-      exact prod_univ_units_zmod_two_pow_eq_one_composite a ha3
+      exact prod_univ_units_zmod_two_pow_eq_one a ha3
     · have : NeZero m := ⟨by omega⟩
       have : NeZero k := ⟨by omega⟩
       subst n

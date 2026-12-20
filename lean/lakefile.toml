@@ -14,6 +14,7 @@ defaultTargets = [
   "FrobeniusLift",
   "F2ToyAll",
   "FiniteCertificates",
+  "FrobeniusLiftMembership",
 ]
 
 [[require]]
@@ -75,4 +76,8 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "CertificateChecker"
+allowNonModules = true
+
+[[lean_lib]]
+name = "FrobeniusLiftMembership"
 allowNonModules = true

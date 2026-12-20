@@ -1,4 +1,4 @@
-import Mathlib.FieldTheory.Finite.GaloisField
+import FrobeniusFixedFieldK
 
 /-!
 # The fixed-point subfield of Frobenius on `GaloisField 2 d`
@@ -13,8 +13,13 @@ additive/multiplicative/inverse closure lemmas explicitly, and identifies this
 subfield with the prime subfield `⊥ : Subfield L`.  Consequently its cardinality
 is `2`, matching the `k = 1` case of `F2Toy.frobenius_fixed_card`.
 
-The file is self-contained and imports only Mathlib, so it can be checked from
-the mathlib4 checkout without first building the rest of the Lean package.
+This file specializes `FrobeniusFixedFieldK.lean` to `k = 1`:
+`frobeniusFixedSubfield d` is definitionally `frobeniusFixedSubfieldK d 1`, and
+`frobeniusFixedSubfield_eq_bot` / `frobeniusFixedSubfield_card` are corollaries
+of the general-`k` versions. `frobeniusFixedSubfield_eq_zero_or_one` keeps a
+direct factorisation proof that works for every `d` (including `d = 0`), since
+the corresponding result in `Frobenius.lean` assumes `[NeZero d]`.
+It builds on those modules, so it is not standalone.
 No new axioms are introduced.
 -/
 
@@ -23,27 +28,9 @@ namespace F2Toy
 open FiniteField
 
 /-- The set of fixed points of the Frobenius `x ↦ x ^ 2` on `GaloisField 2 d`,
-as a subfield. -/
-noncomputable def frobeniusFixedSubfield (d : ℕ) : Subfield (GaloisField 2 d) where
-  carrier := {x | frobeniusAlgHom (ZMod 2) (GaloisField 2 d) x = x}
-  zero_mem' := by simp
-  one_mem' := by simp
-  add_mem' := by
-    intro x y hx hy
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    rw [map_add, hx, hy]
-  neg_mem' := by
-    intro x hx
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    rw [map_neg, hx]
-  mul_mem' := by
-    intro x y hx hy
-    simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    rw [map_mul, hx, hy]
-  inv_mem' := by
-    intro x hx
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    rw [map_inv₀, hx]
+as a subfield.  This is the `k = 1` case of `frobeniusFixedSubfieldK`. -/
+noncomputable def frobeniusFixedSubfield (d : ℕ) : Subfield (GaloisField 2 d) :=
+  frobeniusFixedSubfieldK d 1
 
 @[simp]
 theorem mem_frobeniusFixedSubfield_iff (d : ℕ) (x : GaloisField 2 d) :
@@ -89,7 +76,8 @@ theorem inv_mem_frobeniusFixedSubfield {d : ℕ} {x : GaloisField 2 d}
   (frobeniusFixedSubfield d).inv_mem hx
 
 /-- The fixed points of Frobenius are exactly `0` and `1`.  This is the
-fixed-field counterpart of `F2Toy.frobenius_fixed_eq_zero_or_one`. -/
+fixed-field counterpart of `F2Toy.frobenius_fixed_eq_zero_or_one` (which
+assumes `[NeZero d]`; the direct factorisation argument below covers all `d`). -/
 theorem frobeniusFixedSubfield_eq_zero_or_one (d : ℕ) {x : GaloisField 2 d}
     (hx : x ∈ frobeniusFixedSubfield d) :
     x = 0 ∨ x = 1 := by
@@ -105,13 +93,11 @@ theorem frobeniusFixedSubfield_eq_zero_or_one (d : ℕ) {x : GaloisField 2 d}
   · exact Or.inr (sub_eq_zero.mp h1)
 
 /-- The Frobenius fixed-point subfield is the prime subfield `⊥`, i.e. the
-image of `ZMod 2` in `GaloisField 2 d`. -/
+image of `ZMod 2` in `GaloisField 2 d`.  This is
+`frobeniusFixedSubfieldK_one_eq_bot` for the `k = 1` specialization. -/
 theorem frobeniusFixedSubfield_eq_bot (d : ℕ) :
-    frobeniusFixedSubfield d = ⊥ := by
-  ext x
-  rw [mem_frobeniusFixedSubfield_iff,
-    Subfield.mem_bot_iff_pow_eq_self (F := GaloisField 2 d) (p := 2)]
-  simp [ZMod.card, eq_comm]
+    frobeniusFixedSubfield d = ⊥ :=
+  frobeniusFixedSubfieldK_one_eq_bot d
 
 /-- The fixed points of Frobenius on `GaloisField 2 d` form a field with
 `2` elements.  This is the `k = 1` case of `F2Toy.frobenius_fixed_card`,

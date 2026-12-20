@@ -1,7 +1,9 @@
-# Lean 模块地图与依赖审计（0.51.0）
+# Lean 模块地图与依赖审计（0.51.0 审计 + 0.53.0 去重记录）
+
+> **0.53.0 状态（2026-12-20）**：已按 §6.3 对 5 个文件完成安全去重，详见 §7。下文 §1–§5 保留为 0.51.0 审计时的快照（“模块间零 import”、各表行号与声明计数均已过时），当前依赖关系与验证证据以 §7 为准。
 
 审计日期：2026-12-20。对象：`lean/` 下现有的 11 个 Lean 模块与新增的统一入口 `lean/F2ToyAll.lean`。
-本次审计**没有修改**任何既有 Lean 文件、`lean/lakefile.toml`、版本号或 `CHANGELOG.md`。
+0.51.0 审计时**没有修改**任何既有 Lean 文件、`lean/lakefile.toml`、版本号或 `CHANGELOG.md`；0.53.0 的去重只改了 §7.1 列出的 5 个 Lean 文件与本文件。
 
 ## 1. 结论
 
@@ -200,3 +202,74 @@ if ($LASTEXITCODE -ne 0) { throw 'F2ToyAll failed' }
 - 新增 Lean 模块时：把它加入 `lean/lakefile.toml` 的默认 target、`lean/F2ToyAll.lean` 的 import 列表，并在本文件的 §3 表格补一行。
 - 不要给 `F2ToyAll.lean` 添加证明或定义；它只做汇总入口。
 - 不要在没有确认的情况下删除旧模块名：下游可能仍在 `import F2Toy` / `import WilsonTwo` 等单模块。统一入口是**新增**，不是把旧入口合并替换。
+
+## 7. 0.53.0 去重实施记录（2026-12-20）
+
+实施范围遵守任务约束：只改了 `lean/FrobeniusNotInL.lean`、`lean/WilsonComposite.lean`、`lean/QuadraticResidues.lean`、`lean/FrobeniusFixedFieldK.lean`、`lean/FrobeniusFixedField.lean` 和本文件。未改 `lean/lakefile.toml`、`lean/F2ToyAll.lean`、版本号、`CHANGELOG.md`、`README.md`、`lean/README.md`、`WilsonGeneral.lean`、`WilsonTwo.lean`、`Frobenius.lean`、`NumberTheory.lean`。
+
+### 7.1 已完成的去重项
+
+| 文件 | 改动 | 行数（前 → 后） |
+|---|---|---:|
+| `lean/FrobeniusNotInL.lean` | `import F2Toy`；原先逐字复制的 20 个有限层声明改为兼容层：`State`/`rho`/`mu`/`sixMap`/`gen`/`evalWord`/`bxor` 为 `abbrev` 指向 `F2Toy.*`，13 个定理为一行证明别名。`InL`、`inL_iff_sixMap` 与全部 Frobenius 部分保持原样。 | 338 → 295（−43） |
+| `lean/WilsonComposite.lean` | `import WilsonGeneral` + `import WilsonTwo`；删除 10 个 `_composite` 私有副本（`isCyclic_prod_univ_eq_of_sq_eq_one`、`two_lt_prime_pow_composite`、`sq_two_pow_sub_one_composite`、`two_mul_two_pow_sub_one_composite`、`two_pow_half_ne_zero_composite`、`two_pow_half_add_two_ne_zero_composite`、`unitOneAddHalf_composite`、`coe_unitOneAddHalf_composite`、`unitOneAddHalf_ne_one_composite`、`unitOneAddHalf_ne_neg_one_composite`）；5 个公开 `_composite` 定理（`prod_univ_eq_prod_filter_inv_eq_composite`、`prod_univ_units_zmod_prime_pow_eq_neg_one_composite`、`prod_univ_units_zmod_two_pow_eq_one_composite`、`prod_univ_units_zmod_two_eq_neg_one_composite`、`prod_univ_units_zmod_four_eq_neg_one_composite`）保留原名，改为一行证明别名；分类定理内部改用规范名。CRT、合数分解与分类部分不动。 | 732 → 548（−184） |
+| `lean/QuadraticResidues.lean` | `import NumberTheory`；`card_squares_units'` 改为 `card_squares_units` 的一行别名（原名保留）。 | 180 → 166（−14） |
+| `lean/FrobeniusFixedFieldK.lean` | `import Frobenius`；`frobeniusIterate_apply_pow`、`frobeniusIterate_fixed_card` 改为 `frobenius_iterate_apply`、`frobenius_fixed_card` 的一行别名（原名保留）。 | 230 → 164（−66） |
+| `lean/FrobeniusFixedField.lean` | `import FrobeniusFixedFieldK`；`frobeniusFixedSubfield d` 改为 `frobeniusFixedSubfieldK d 1`；`frobeniusFixedSubfield_eq_bot` 改为 `frobeniusFixedSubfieldK_one_eq_bot d`。其余原有 theorem 名全部保留。 | 138 → 124（−14） |
+| **合计** | | **1618 → 1297（−321）** |
+
+### 7.2 兼容性
+
+- 5 个文件原有的公开全限定名全部保留：临时检查文件 `import F2ToyAll` 后用 99 个 `#check` 逐一确认（`FrobeniusNotInL` 38 个、`WilsonComposite` 24 个、`QuadraticResidues` 5 个、`FrobeniusFixedFieldK` 17 个、`FrobeniusFixedField` 14 个，另多检查了规范名 `F2Toy.card_squares_units`），并加 6 个 `example` 检查定义/陈述兼容性（例如 `(d : ℕ) : frobeniusFixedSubfield d = frobeniusFixedSubfieldK d 1 := rfl`、`FrobeniusNotInL.sixMap = F2Toy.sixMap := rfl`）。exit 0。
+- 别名都是可归约的 `abbrev` 或证明别名，不引入新公理。`FrobeniusNotInL` 的定理陈述经过缩写展开后与 `F2Toy` 中的规范结果定义等价；`_composite` 定理与规范定理陈述相同。
+- 新增依赖（相对 0.51.0 审计）：`FrobeniusNotInL → F2Toy`；`WilsonComposite → WilsonGeneral, WilsonTwo`；`QuadraticResidues → NumberTheory`；`FrobeniusFixedFieldK → Frobenius`；`FrobeniusFixedField → FrobeniusFixedFieldK`。其余模块（`F2Toy`、`Frobenius`、`NumberTheory`、`WilsonGeneral`、`WilsonTwo`、`FrobeniusLift`）仍只依赖 Mathlib；`F2ToyAll` 仍是只 `import` 的汇总入口。当前依赖图：
+
+```text
+F2Toy ◄── FrobeniusNotInL
+Frobenius ◄── FrobeniusFixedFieldK ◄── FrobeniusFixedField
+NumberTheory ◄── QuadraticResidues
+WilsonGeneral ◄── WilsonComposite
+WilsonTwo ◄── WilsonComposite
+(FrobeniusLift 仍只依赖 Mathlib；F2ToyAll 汇总 11 个模块)
+```
+
+  `lake build` 会按依赖顺序构建；但单独从 mathlib4 运行 `lake env lean <file>` 时，必须先有被 import 模块的 `.olean`（`F2Toy`、`Frobenius`、`NumberTheory`、`WilsonGeneral`、`WilsonTwo`、`FrobeniusFixedFieldK`）。`lean/README.md` 里的“可独立编译”说明与单独命令清单已不再适用，本次未改 README（不在允许范围），留待 lead 处理。
+
+### 7.3 本地编译与公理验证（离线）
+
+环境：Lean 4.36.0（路径 `C:\Users\李\AppData\Local\lean\4.36.0\bin`），mathlib4 预编译缓存位于 `default-workspace\lean\mathlib4`；产物放在仓库外 `default-workspace\tmp\leanwork\dedup-oleans`，未往仓库写构建产物。命令模板（在 mathlib4 目录下）：
+
+```powershell
+$env:PATH = 'C:\Users\李\AppData\Local\lean\4.36.0\bin;' + $env:PATH
+$repo = '<default-workspace>\f2toy-model\lean'
+$out  = '<default-workspace>\tmp\leanwork\dedup-oleans'
+$env:LEAN_PATH = $out
+Set-Location '<default-workspace>\lean\mathlib4'
+lake env lean.exe -R $repo -o "$out\$m.olean" -i "$out\$m.ilean" "$repo\$m.lean"
+```
+
+结果（2026-12-20，全部 exit 0）：
+
+| 模块 | 结果 |
+|---|---|
+| `F2Toy` / `Frobenius` / `NumberTheory` / `WilsonGeneral` / `WilsonTwo`（依赖，未改） | exit 0（18.2s / 8.9s / 8.3s / 8.6s / 9.7s） |
+| `FrobeniusFixedFieldK`（改后） | exit 0，8.3s，无输出 |
+| `FrobeniusFixedField`（改后） | exit 0，8.5s，无输出 |
+| `FrobeniusNotInL`（改后） | exit 0，12.1s，无输出 |
+| `WilsonComposite`（改后） | exit 0，9.4s，无输出 |
+| `QuadraticResidues`（改后） | exit 0，8.3s，无输出 |
+| `FrobeniusLift`（未改） | exit 0，13.1s，只有既有的两条 `hk` 未使用变量 warning |
+| `F2ToyAll`（未改） | exit 0，10.2s，无输出 |
+
+兼容/公理检查文件：`tmp\leanwork\dedup-check.lean`（`import F2ToyAll`；99 个 `#check`、6 个 `example`、23 个 `#print axioms`）。`lake env lean.exe` 结果 **exit 0，0 error，0 处 `sorryAx`**；23 个代表声明（含全部 5 个 `_composite` 公开别名、`card_squares_units'`、`frobeniusIterate_apply_pow`、`frobeniusIterate_fixed_card`、`frobeniusFixedSubfield_eq_bot`、`frobeniusFixedSubfield_card` 以及 `FrobeniusNotInL.finite_layer_exactly_six`、`frobenius_transfer_not_inL` 等）的 `#print axioms` 一律为 `[propext, Classical.choice, Quot.sound]`。
+
+对 5 个改后文件扫描 `sorry` / `admit` / `native_decide` / `axiom`：唯一命中是 `lean/QuadraticResidues.lean` 文档注释里的说明文字“no new axioms, `sorry`, `admit`, or `native_decide` are used.”，无实际使用。
+
+### 7.4 未决与保留项
+
+1. **未运行仓库级 `lake build`**：仓库 `lean/` 下没有 `.lake/`，`lake build` 会解析/拉取 mathlib 依赖；本任务禁止联网和代理，因此采用与 §5 等价的模块级 `.olean` 编译验证（含 `F2ToyAll`）。CI 的 `lake build` 预期按新 import 图工作，但未在本地实跑。
+2. **`FrobeniusFixedField.frobeniusFixedSubfield_eq_zero_or_one` 未复用 `Frobenius.frobenius_fixed_eq_zero_or_one`**：后者带 `[NeZero d]`，而前者的原陈述对所有 `d` 成立；为避免改陈述/加实例，保留了原有的因式分解证明（约 12 行，与前者重复）。若要彻底合并，需要在 `Frobenius.lean` 增加无 `NeZero` 假设的版本，但该文件不在本任务允许改动的列表内。
+3. **`FrobeniusNotInL.frobEquiv_order` 仍是 `GaloisField 2 6` 的特例重证**（与 `Frobenius.frobenius_order` 对应，但对象分别是 `AlgEquiv` 与 `AlgHom`）；需要桥接 API，风险/收益不划算，未动。
+4. **`WilsonTwo.lean` 的私有 `prod_univ_eq_prod_filter_inv_eq'`（约 24 行）仍是同一群论引理的第三份副本**；`WilsonTwo.lean` 不在本任务写范围，且它是 `private`，无法从 `WilsonComposite.lean` 复用。后续若允许改 `WilsonTwo.lean`，可让它 `import WilsonGeneral` 并删掉私有副本。
+5. `WilsonComposite` 的 `prod_univ_eq_one_of_two_distinct_involutions` 是 `WilsonGeneral`/`WilsonTwo` 中没有的合数分类专用引理，保留；`FrobeniusFixedField` 的闭包 API（`zero_mem_…` 等）与 `FrobeniusFixedFieldK` 的闭包 API 都是一行 `.zero_mem` 等包装，属于对外 API，保留。
+6. `lean/README.md` 与根目录 `README.md` 中“各文件可独立编译”的描述没有更新（不在允许改动范围），交由 lead 处理。
