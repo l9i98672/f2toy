@@ -148,6 +148,33 @@ class TuringMachine:
             name=f"turing:{self.start}",
         )
 
+    def step_n(self, config: TuringConfiguration, steps: int) -> TuringConfiguration:
+        """Apply at most ``steps`` elementary transitions (stop at halt)."""
+        if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
+            raise ValueError("steps must be a nonnegative integer")
+        current = config
+        for _ in range(steps):
+            if current.state == self.halt:
+                break
+            current = self.step(current)
+        return current
+
+    def accelerated_operator(self, macro_steps: int = 1) -> CostOperator:
+        """Return an operator that batches ``macro_steps`` machine transitions.
+
+        This reduces the number of *outer* orbit iterations, not the number of
+        elementary machine steps: the batched rule still executes every
+        transition.  Halt is absorbing, so a batch never runs past it.
+        """
+        if isinstance(macro_steps, bool) or not isinstance(macro_steps, int) or macro_steps < 1:
+            raise ValueError("macro_steps must be a positive integer")
+        return CostOperator(
+            lambda encoded: self.encode(
+                self.step_n(self.decode(encoded), macro_steps)
+            ),
+            name=f"turing:{self.start}:macro{macro_steps}",
+        )
+
     def run(
         self,
         tape: Mapping[int, Hashable] | str = "",

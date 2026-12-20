@@ -15,7 +15,7 @@ conjectures, or divination.  It is a self-contained mathematical toy that can
 be used, tested and extended.
 """
 
-__version__ = "0.59.0"
+__version__ = "0.60.0"
 
 from .abelian import (
     DirichletCharacter,

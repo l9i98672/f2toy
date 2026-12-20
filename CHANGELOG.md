@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.60.0 — macro-step batching for the Turing toy
+- Added TuringMachine.step_n and accelerated_operator(k) to batch k elementary transitions into one outer CostOperator step; halt is absorbing, real step count is unchanged; 2 tests.
+- Total tests 402 (6 Lean integration tests skipped by default), coverage 97%; TURING.md updated.
+
 ## 0.59.0 — set-encoded Turing machine toy
 - Added f2toy/turing.py: configurations encoded as frozensets, CostOperator step, halting fixed point/cycle detection, binary increment machine, standard 3-state Busy Beaver (6 ones in 14 steps); 5 tests.
 - Added TURING.md; total tests 400 (6 Lean integration tests skipped by default), coverage 97%; no Lean changes.

@@ -39,6 +39,24 @@ class TestTuringMachine(unittest.TestCase):
         self.assertTrue(result.limit_reached)
         self.assertEqual(len(result.history), 4)
 
+    def test_macro_step_batches_outer_iterations(self):
+        machine = busy_beaver_3()
+        start = machine.initial("")
+        macro = machine.accelerated_operator(14)
+        orbit = macro.orbit(machine.encode(start), max_steps=2)
+        self.assertEqual(len(orbit.states), 2)
+        final = machine.decode(orbit.states[-1])
+        self.assertEqual(final.state, machine.halt)
+        self.assertEqual(machine.tape_string(final).count("1"), 6)
+        self.assertEqual(machine.step_n(start, 14), final)
+
+    def test_macro_step_validation(self):
+        machine = busy_beaver_3()
+        with self.assertRaises(ValueError):
+            machine.accelerated_operator(0)
+        with self.assertRaises(ValueError):
+            machine.step_n(machine.initial(""), -1)
+
     def test_validation(self):
         machine = busy_beaver_3()
         with self.assertRaises(ValueError):

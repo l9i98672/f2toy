@@ -66,3 +66,16 @@ assert machine.tape_string(result.history[-1]).count("1") == 6
 \]
 
 这验证了它可以表达图灵机，但也说明一旦规则允许任意计算，“集合值代价”就不再只是价格计算，而是一个一般计算模型。
+
+## 压缩步数：宏步
+
+`TuringMachine.accelerated_operator(k)` 会把 \(k\) 个原始转移合并成一次
+`CostOperator` 调用。对三状态 Busy Beaver，`accelerated_operator(14)`
+从初始配置只需一次宏步就到达停机配置（外层 orbit 只看到起点和终点），
+但 `step_n` 仍然执行了 14 次原始转移。
+
+这只压缩了**外层迭代/观察步数**，并没有减少机器实际执行的基本步数：
+
+- 不能无损压缩任意图灵机的计算步数；
+- 停机后宏步由吸收性 halt 状态截断；
+- 若机器进入循环，`orbit` 会在第一次重复配置时报告 cycle。
