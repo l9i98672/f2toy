@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.53.0 — self-contained certificate renderer
+- Embedded lean/CertificateChecker.lean in f2toy/_certificate_checker.py; render_lean now falls back to embedded source when the source-tree lean/ directory is absent, so installed wheels can render certificates.
+- Added 2 tests (embedded checker matches source; fallback render without lean tree): 251 tests total (1 Lean integration test skipped by default), coverage 98%; docs updated.
+
 ## 0.52.0 — proof-producing computation certificate prototype
 - Added f2toy/certify.py, CERTIFICATES.md and tests/test_certificates.py: Python builds a finite linear-monoid certificate (6 elements / 384 affine maps), emits Lean source, and checks it with Lean kernel reduction; no native_decide/no sorry.
 - Added lean/CertificateChecker.lean and generated lean/FiniteCertificates.lean; 23 new tests (249 total, 1 skipped unless Lean env), coverage 98%.

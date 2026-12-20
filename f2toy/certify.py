@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+from ._certificate_checker import CHECKER_SOURCE
 from .finite import (
     AffineMap,
     LinearMap,
@@ -292,7 +293,10 @@ def render_lean(
     verify_certificate(certificate)
     parts: list[str] = []
     if include_checker:
-        checker = LEAN_CHECKER_PATH.read_text(encoding="utf-8")
+        try:
+            checker = LEAN_CHECKER_PATH.read_text(encoding="utf-8")
+        except OSError:
+            checker = CHECKER_SOURCE
         parts.append(checker.rstrip("\n") + "\n")
     parts.append(_render_certificate(certificate))
     return "\n".join(parts)

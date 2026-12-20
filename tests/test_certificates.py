@@ -11,6 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from f2toy._certificate_checker import CHECKER_SOURCE
 from f2toy.certify import (
     EXPECTED_AFFINE_SIZE,
     EXPECTED_LINEAR_SIZE,
@@ -209,6 +210,21 @@ class RenderTests(unittest.TestCase):
         self.assertIsNone(re.search(r"\baxiom\b", code))
         self.assertIn("theorem affSet_card", code)
 
+    def test_embedded_checker_matches_source_tree(self) -> None:
+        self.assertEqual(
+            CHECKER_SOURCE,
+            LEAN_CHECKER_PATH.read_text(encoding="utf-8"),
+        )
+
+    def test_render_uses_embedded_checker_without_lean_tree(self) -> None:
+        from unittest.mock import patch
+
+        import f2toy.certify as certify
+
+        with patch.object(certify, "LEAN_CHECKER_PATH", MissingPath()):
+            rendered = certify.render_lean(self.certificate)
+        self.assertTrue(rendered.startswith(CHECKER_SOURCE.rstrip("\n")))
+
     def test_cli_writes_rendered_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "Generated.lean"
@@ -261,6 +277,13 @@ class LeanIntegrationTests(unittest.TestCase):
                 timeout=600,
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+
+class MissingPath:
+    """A Path-like object whose read_text fails like a wheel without lean/."""
+
+    def read_text(self, *args, **kwargs):
+        raise FileNotFoundError("no source-tree lean directory")
 
 
 if __name__ == "__main__":

@@ -116,11 +116,11 @@ lake env lean C:\Users\李\Documents\deepseek-harness\default-workspace\f2toy-mo
 
 ## 测试与实测结果（2026-12-20）
 
-- `python -m unittest tests.test_certificates`：**23 个测试，22 通过 + 1 跳过**
+- `python -m unittest tests.test_certificates`：**25 个测试，24 通过 + 1 跳过**
   （跳过的是默认关闭的 Lean 集成测试；覆盖 BFS 生成、独立词求值、仿射交叉核对 384、
   空证书/错词/越界与非整数下标/重复/缺单位元/不封闭/错的生成元/错误维度、
   渲染内容与禁用构造检查、渲染拒绝坏证书、与仓库内 Lean 文件同步、CLI `--out` 与 `--certificate-only`）。
-- 全量测试 `python -m unittest discover -s tests`：**249 tests, OK (skipped=1)**。
+- 全量测试 `python -m unittest discover -s tests`：**251 tests, OK (skipped=1)**。
 - 打开 Lean 集成测试：
   `set F2TOY_RUN_LEAN=1` 且 `PATH` 含 Lean `bin` 后运行
   `python -m unittest tests.test_certificates.LeanIntegrationTests -v` → **OK**（约 14 秒，临时目录里让 `lake env lean` 编译 `render_lean()` 的输出）。
@@ -137,15 +137,15 @@ lake env lean C:\Users\李\Documents\deepseek-harness\default-workspace\f2toy-mo
 - **固定参数**：维度硬编码为 6，生成元硬编码为 `rho`、`mu`，仿射生成元硬编码为全部 64 个平移加 `(rho,0)`、`(mu,0)`。不支持任意维度、任意生成元列表或任意有限群/单位群计算。
 - **只证明闭包规模与成员刻画**：没有证书化 `affine_fixed_points` 计数、`GF2Field` 乘法表、`soft` 正常形、幂等元/可逆元枚举等其他有限计算；这些需要另外的 Lean 闭包定义与检查器。
 - **证书是 Lean 源码字面量**，不是外部 JSON/二进制格式；没有 Lean 端解析器、没有独立检查可执行文件，也没有证明搜索/自动构造词以外的自动化（词由 Python BFS 给出，Lean 只核验）。
-- `render_lean` 从源码树的 `lean/CertificateChecker.lean` 读取通用检查器；只安装 wheel、不带 `lean/` 目录时无法渲染（会抛 `FileNotFoundError`）。`lean/` 目录目前未打包进 wheel / package data。
+- `render_lean` 优先从源码树的 `lean/CertificateChecker.lean` 读取通用检查器；若源码树缺失，则使用 `f2toy/_certificate_checker.py` 中内嵌的同一份源码，因此已安装的 wheel 也能渲染（测试会检查内嵌副本与源码树一致）。
 - `FiniteCertificates.lean` 是自包含的：它没有 `import F2Toy`，在独立命名空间 `F2ToyCertificates` 里重新给出了 `rho`、`mu` 的矩阵定义；与 `lean/F2Toy.lean` 中已有的 384 证明没有交叉引用（两者互不影响，可后续再桥接）。
 - 没有改动 `f2toy/__init__.py`、`f2toy/__main__.py`；入口是 `python -m f2toy.certify`。
-- 没有改动 `lean/lakefile.toml`、`lean/README.md`、`README.md`、版本号和 `CHANGELOG.md`（按任务约定留给 lead 合并）。
+- `lakefile.toml`、`lean/README.md`、`README.md` 已由 lead 合入；新增 `f2toy/_certificate_checker.py` 作为 wheel 渲染回退。
 
-## 待 lead 集成事项
+## 集成状态
 
-1. **`lean/lakefile.toml`**：把 `CertificateChecker`、`FiniteCertificates` 加进 `defaultTargets`，并各加一个 `[[lean_lib]]`（`allowNonModules = true`）。`FiniteCertificates.lean` 已内嵌检查器、不 `import CertificateChecker`，两者相互独立，无构建顺序依赖；若只想收一个 target，加 `FiniteCertificates` 即可。
-2. **不要在同一模块里同时 `import CertificateChecker` 和 `import FiniteCertificates`**：后者已包含前者的定义，同时导入会重复声明同一命名空间的名字。若要把证书并入统一入口（例如另一个 agent 的 `lean/F2ToyAll.lean`），只加 `import FiniteCertificates`（或只加 `CertificateChecker` 再加证书段，二者选一）。
-3. **文档**：在 `lean/README.md` 增加两节（通用检查器 + 生成证书）；在 `README.md` 文件树/说明里加入 `CERTIFICATES.md`、`f2toy/certify.py`、`lean/CertificateChecker.lean`、`lean/FiniteCertificates.lean`，并更新测试数量（本次新增 23 个，其中默认 22 通过 + 1 条件跳过）。若 `mkdocs.yml` 列了文档导航，可按需加入 `CERTIFICATES.md`。
+- `CertificateChecker`、`FiniteCertificates` 已加入 `lean/lakefile.toml`；`FiniteCertificates` 在 `defaultTargets` 中，`CertificateChecker` 是独立 target。不要在同一个模块同时 `import CertificateChecker` 和 `import FiniteCertificates`，否则会重复声明同一命名空间的名字。
+- `README.md` 与 `lean/README.md` 已加入相关章节与测试数量（证书测试 25 个，其中 1 个条件跳过）。
+- 其余泛化（任意维度/生成元、其他有限计算）仍是未实现项。
 4. **可选**：在 `f2toy/__init__.py` 导出 `certify` 的公共 API，或在 `pyproject.toml` 增加 `f2toy-certify` 脚本入口；把 `lean/` 纳入 sdist/package data（当前未做）。
 5. **发布记录**：`AXIOMS.md` / `PROOF_LEDGER.md` / `FINAL_AUDIT.md` / `CHANGELOG.md` 由 lead 统一更新；本条目的公理使用仅为 Lean 标准三公理。
