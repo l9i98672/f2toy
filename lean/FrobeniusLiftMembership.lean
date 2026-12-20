@@ -1,3 +1,6 @@
+import F2Toy
+import FrobeniusNotInL
+import FrobeniusLift
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.AdicCompletion.Basic
@@ -19,10 +22,10 @@ matrices of `rho` and `mu` are the same maps as in `NOTES.md`).
 
 ## Strategy
 
-* The finite layer `L = ⟨rho, mu⟩` on `State = Fin 6 → Bool` is copied from
-  `FrobeniusNotInL.lean` (self-contained here): every word is one of the six
-  normal forms `sixMap k`, and among these only `id` and `rho` are bijective,
-  both with square `id`.
+* The finite layer `L = ⟨rho, mu⟩` on `State = Fin 6 → Bool` is reused from
+  `F2Toy.lean` (via the aliases in `FrobeniusNotInL.lean`): every word is one
+  of the six normal forms `sixMap k`, and among these only `id` and `rho` are
+  bijective, both with square `id`.
 * `F = AdjoinRoot f2 = F₂[X]/(X^6+X+1)` has the power basis
   `1, a, ..., a^5` (`a = root f2`).  With respect to this basis, `rho` and
   `mu` induce `ZMod 2`-linear maps `rhoF`, `muF` on `F`, and the coordinate
@@ -33,7 +36,7 @@ matrices of `rho` and `mu` are the same maps as in `NOTES.md`).
   `muF`, and intertwines the lifted Frobenius `sigma k` with `Frob : x ↦ x^2`
   on `F`.
 * `Frob` is bijective on the field `F` (the irreducibility certificate for
-  `f2` is copied from `FrobeniusLift.lean`).  If `sigma k` were a word in the
+  `f2` is reused from `FrobeniusLift.lean`).  If `sigma k` were a word in the
   lifted generators, reducing modulo `2` would exhibit `Frob` as the same
   word in `rhoF`, `muF`; transported to `State` this would give
   `Frob` conjugate to a bijective `sixMap k`, hence to `id` or `rho`, whose
@@ -42,6 +45,14 @@ matrices of `rho` and `mu` are the same maps as in `NOTES.md`).
 All proofs are checked by the Lean kernel.  No `sorry`, `admit`,
 `native_decide`, or new axioms are used; the finite computations use only
 kernel `decide`.
+
+This file now imports `F2Toy`, `FrobeniusNotInL` and `FrobeniusLift` and
+reuses their definitions, certificates and lemmas instead of copying them.
+The names that used to be declared here are kept as thin `abbrev`/proof
+aliases, so the public API of the `FrobeniusLiftMembership` namespace is
+unchanged.  Building this file therefore requires the compiled `.olean` files
+of those three modules (run `lake build` in `lean/`, or put them on
+`LEAN_PATH`).
 
 ## Main results
 
@@ -65,117 +76,67 @@ namespace FrobeniusLiftMembership
 
 /-! ## 1. The finite layer `V = F₂^6`, `rho`, `mu` and the monoid `L`
 
-The definitions and `decide` lemmas in this section are copied verbatim from
-`FrobeniusNotInL.lean` so that this file can be checked on its own. -/
+Reused from `F2Toy.lean` (via the compatibility aliases in
+`FrobeniusNotInL.lean`); the names below stay available in the
+`FrobeniusLiftMembership` namespace as thin aliases. -/
 /-- State space `V = F₂^6`: six Boolean coordinates. -/
-abbrev State := Fin 6 → Bool
+abbrev State := F2Toy.State
 
 /-- Coordinate reversal `(x₁,...,x₆) ↦ (x₆,...,x₁)`. -/
-def rho (x : State) : State := fun i => x (Fin.rev i)
+abbrev rho := F2Toy.rho
 
 /-- The coordinate copy map `(x₁,...,x₆) ↦ (x₂,x₃,x₄,x₃,x₄,x₅)`. -/
-def mu (x : State) : State := fun i =>
-  match i with
-  | 0 => x 1
-  | 1 => x 2
-  | 2 => x 3
-  | 3 => x 2
-  | 4 => x 3
-  | 5 => x 4
+abbrev mu := F2Toy.mu
 
 /-- The six normal-form maps in `L = ⟨rho, mu⟩`. -/
-def sixMap : Fin 6 → State → State
-  | 0 => id
-  | 1 => rho
-  | 2 => mu
-  | 3 => fun x => mu (rho x)
-  | 4 => fun x => mu (mu x)
-  | 5 => fun x => mu (mu (mu x))
+abbrev sixMap := F2Toy.sixMap
 
-theorem rho_involution : ∀ x : State, rho (rho x) = x := by
-  intro x
-  funext i
-  show x (Fin.rev (Fin.rev i)) = x i
-  rw [Fin.rev_rev]
+theorem rho_involution : ∀ x : State, rho (rho x) = x :=
+  F2Toy.rho_involution
 
-theorem rho_mu_comm : ∀ x : State, rho (mu x) = mu (rho x) := by
-  decide
+theorem rho_mu_comm : ∀ x : State, rho (mu x) = mu (rho x) :=
+  F2Toy.rho_mu_comm
 
-theorem mu_four_eq_two : ∀ x : State, mu (mu (mu (mu x))) = mu (mu x) := by
-  decide
+theorem mu_four_eq_two : ∀ x : State, mu (mu (mu (mu x))) = mu (mu x) :=
+  F2Toy.mu_four_eq_two
 
-theorem rho_mu2_eq_mu3 : ∀ x : State, rho (mu (mu x)) = mu (mu (mu x)) := by
-  decide
+theorem rho_mu2_eq_mu3 : ∀ x : State, rho (mu (mu x)) = mu (mu (mu x)) :=
+  F2Toy.rho_mu2_eq_mu3
 
 /-- The six normal-form maps are closed under composition. -/
 theorem six_closed :
     ∀ a b : Fin 6, ∃ c : Fin 6, ∀ x : State,
-      sixMap a (sixMap b x) = sixMap c x := by
-  decide
+      sixMap a (sixMap b x) = sixMap c x :=
+  F2Toy.six_closed
 
 /-- The six normal-form maps are pairwise distinct. -/
 theorem six_distinct :
-    ∀ a b : Fin 6, (∀ x : State, sixMap a x = sixMap b x) → a = b := by
-  decide
+    ∀ a b : Fin 6, (∀ x : State, sixMap a x = sixMap b x) → a = b :=
+  F2Toy.six_distinct
 
-def gen (b : Bool) : State → State :=
-  if b then rho else mu
+abbrev gen := F2Toy.gen
 
-def evalWord : List Bool → State → State
-  | [], x => x
-  | b :: w, x => gen b (evalWord w x)
+abbrev evalWord := F2Toy.evalWord
 
 /-- Every word in `rho`, `mu` evaluates to one of the six maps. -/
 theorem word_into_six :
     ∀ w : List Bool, ∃ k : Fin 6, ∀ x : State,
-      evalWord w x = sixMap k x := by
-  intro w
-  induction w with
-  | nil =>
-      exact ⟨0, by intro x; rfl⟩
-  | cons b w ih =>
-      obtain ⟨k, hk⟩ := ih
-      have hgen : ∃ g : Fin 6, ∀ x : State, gen b x = sixMap g x := by
-        cases b
-        · exact ⟨2, by intro x; rfl⟩
-        · exact ⟨1, by intro x; rfl⟩
-      obtain ⟨g, hg⟩ := hgen
-      obtain ⟨c, hc⟩ := six_closed g k
-      refine ⟨c, ?_⟩
-      intro x
-      calc
-        evalWord (b :: w) x = gen b (evalWord w x) := rfl
-        _ = gen b (sixMap k x) := by rw [hk x]
-        _ = sixMap g (sixMap k x) := by rw [hg (sixMap k x)]
-        _ = sixMap c x := hc x
+      evalWord w x = sixMap k x :=
+  F2Toy.word_into_six
 
 /-- Every one of the six maps is generated by a word in `rho`, `mu`. -/
 theorem six_into_word :
     ∀ k : Fin 6, ∃ w : List Bool, ∀ x : State,
-      evalWord w x = sixMap k x := by
-  intro k
-  fin_cases k
-  · exact ⟨[], by intro x; rfl⟩
-  · exact ⟨[true], by intro x; rfl⟩
-  · exact ⟨[false], by intro x; rfl⟩
-  · exact ⟨[false, true], by intro x; rfl⟩
-  · exact ⟨[false, false], by intro x; rfl⟩
-  · exact ⟨[false, false, false], by intro x; rfl⟩
+      evalWord w x = sixMap k x :=
+  F2Toy.six_into_word
 
 /-- Membership in `L = ⟨rho, mu⟩`, expressed by words in the two generators. -/
-def InL (f : State → State) : Prop :=
-  ∃ w : List Bool, ∀ x : State, f x = evalWord w x
+abbrev InL := FrobeniusNotInL.InL
 
 /-- Word form and normal-form form of membership in `L` agree. -/
 theorem inL_iff_sixMap (f : State → State) :
-    InL f ↔ ∃ k : Fin 6, ∀ x : State, f x = sixMap k x := by
-  constructor
-  · rintro ⟨w, hw⟩
-    obtain ⟨k, hk⟩ := word_into_six w
-    exact ⟨k, fun x => by rw [hw x, hk x]⟩
-  · rintro ⟨k, hk⟩
-    obtain ⟨w, hw⟩ := six_into_word k
-    exact ⟨w, fun x => by rw [hk x, ← hw x]⟩
+    InL f ↔ ∃ k : Fin 6, ∀ x : State, f x = sixMap k x :=
+  FrobeniusNotInL.inL_iff_sixMap f
 
 /-- Summary: the generated monoid `L = ⟨rho, mu⟩` is exactly the six normal
 forms. -/
@@ -187,125 +148,78 @@ theorem finite_layer_exactly_six :
         evalWord w x = sixMap k x) ∧
       (∀ k : Fin 6, ∃ w : List Bool, ∀ x : State,
         evalWord w x = sixMap k x) :=
-  ⟨six_closed, six_distinct, word_into_six, six_into_word⟩
+  F2Toy.finite_layer_exactly_six
 
 /-! ## Each of the six maps is F₂-linear -/
 
 /-- Coordinatewise XOR of states. -/
-def bxor (x y : State) : State := fun i => xor (x i) (y i)
+abbrev bxor := F2Toy.bxor
 
-theorem rho_bxor (x y : State) : rho (bxor x y) = bxor (rho x) (rho y) := by
-  funext i
-  rfl
+theorem rho_bxor (x y : State) : rho (bxor x y) = bxor (rho x) (rho y) :=
+  F2Toy.rho_bxor x y
 
-theorem mu_bxor (x y : State) : mu (bxor x y) = bxor (mu x) (mu y) := by
-  funext i
-  fin_cases i <;> rfl
+theorem mu_bxor (x y : State) : mu (bxor x y) = bxor (mu x) (mu y) :=
+  F2Toy.mu_bxor x y
 
 theorem sixMap_bxor (k : Fin 6) : ∀ x y : State,
-    sixMap k (bxor x y) = bxor (sixMap k x) (sixMap k y) := by
-  intro x y
-  fin_cases k <;> simp [sixMap, rho_bxor, mu_bxor]
+    sixMap k (bxor x y) = bxor (sixMap k x) (sixMap k y) :=
+  F2Toy.sixMap_bxor k
 
-theorem sixMap_zero (k : Fin 6) : sixMap k (fun _ => false) = fun _ => false := by
-  funext i
-  fin_cases k <;> fin_cases i <;> rfl
+theorem sixMap_zero (k : Fin 6) : sixMap k (fun _ => false) = fun _ => false :=
+  F2Toy.sixMap_zero k
 
 /-! ## Finite computation: only `id` and `rho` are bijections -/
 
 /-- Finite computation by `decide`: among the six normal-form maps, only
 `id` (`k = 0`) and `rho` (`k = 1`) are injective. -/
 theorem sixMap_injective_iff :
-    ∀ k : Fin 6, Function.Injective (sixMap k) ↔ k = 0 ∨ k = 1 := by
-  decide
+    ∀ k : Fin 6, Function.Injective (sixMap k) ↔ k = 0 ∨ k = 1 :=
+  FrobeniusNotInL.sixMap_injective_iff
 
 /-- Among the six normal-form maps, only `id` (`k = 0`) and `rho` (`k = 1`)
 are bijections. -/
 theorem sixMap_bijective_iff :
-    ∀ k : Fin 6, Function.Bijective (sixMap k) ↔ k = 0 ∨ k = 1 := by
-  intro k
-  rw [← Finite.injective_iff_bijective]
-  exact sixMap_injective_iff k
+    ∀ k : Fin 6, Function.Bijective (sixMap k) ↔ k = 0 ∨ k = 1 :=
+  FrobeniusNotInL.sixMap_bijective_iff
 
-theorem sixMap_zero_sq : (sixMap 0)^[2] = id := by
-  funext x
-  rfl
+theorem sixMap_zero_sq : (sixMap 0)^[2] = id :=
+  FrobeniusNotInL.sixMap_zero_sq
 
-theorem sixMap_one_sq : (sixMap 1)^[2] = id := by
-  funext x
-  simpa [sixMap, Function.iterate_succ_apply, Function.iterate_succ_apply']
-    using rho_involution x
-abbrev f2 : (ZMod 2)[X] := X ^ 6 + X + 1
+theorem sixMap_one_sq : (sixMap 1)^[2] = id :=
+  FrobeniusNotInL.sixMap_one_sq
+/-- The modulus polynomial `X^6 + X + 1` over `ZMod 2`, with its
+irreducibility certificate, reused from `FrobeniusLift.lean`. -/
+abbrev f2 : (ZMod 2)[X] := FrobeniusLift.f2
 
-lemma f2_monic : f2.Monic := by
-  unfold f2
-  monicity!
+lemma f2_monic : f2.Monic := FrobeniusLift.f2_monic
 
-lemma f2_natDegree : f2.natDegree = 6 := by
-  unfold f2
-  compute_degree!
+lemma f2_natDegree : f2.natDegree = 6 := FrobeniusLift.f2_natDegree
 
-noncomputable def q64 : (ZMod 2)[X] :=
-  X^58 + X^53 + X^52 + X^48 + X^46 + X^43 + X^42 + X^41 + X^40 + X^38 + X^34 + X^33 + X^32 + X^29 + X^26 + X^24 + X^23 + X^21 + X^20 + X^19 + X^17 + X^16 + X^13 + X^12 + X^10 + X^8 + X^6 + X^5 + X^4 + X^3 + X^2 + X
+noncomputable abbrev q64 : (ZMod 2)[X] := FrobeniusLift.q64
 
-lemma f2_dvd_X64_sub_X : f2 ∣ X ^ 64 - X := by
-  rw [CharTwo.sub_eq_add]
-  refine ⟨q64, ?_⟩
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharP.cast_eq_zero _ 2
-  unfold f2 q64
-  ring_nf
-  simp [h2]
+lemma f2_dvd_X64_sub_X : f2 ∣ X ^ 64 - X := FrobeniusLift.f2_dvd_X64_sub_X
 
-noncomputable def s1 : (ZMod 2)[X] := 1
-noncomputable def t1 : (ZMod 2)[X] := X^4 + X^3 + X^2 + X + 1
+noncomputable abbrev s1 : (ZMod 2)[X] := FrobeniusLift.s1
+noncomputable abbrev t1 : (ZMod 2)[X] := FrobeniusLift.t1
 
-lemma cop1 : IsCoprime f2 (X ^ 2 - X) := by
-  rw [CharTwo.sub_eq_add]
-  refine ⟨s1, t1, ?_⟩
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharP.cast_eq_zero _ 2
-  unfold f2 s1 t1
-  ring_nf
-  simp [h2]
+lemma cop1 : IsCoprime f2 (X ^ 2 - X) := FrobeniusLift.cop1
 
-noncomputable def s2 : (ZMod 2)[X] := X^3 + X^2 + 1
-noncomputable def t2 : (ZMod 2)[X] := X^5 + X^4 + X + 1
+noncomputable abbrev s2 : (ZMod 2)[X] := FrobeniusLift.s2
+noncomputable abbrev t2 : (ZMod 2)[X] := FrobeniusLift.t2
 
-lemma cop2 : IsCoprime f2 (X ^ 4 - X) := by
-  rw [CharTwo.sub_eq_add]
-  refine ⟨s2, t2, ?_⟩
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharP.cast_eq_zero _ 2
-  unfold f2 s2 t2
-  ring_nf
-  simp [h2]
+lemma cop2 : IsCoprime f2 (X ^ 4 - X) := FrobeniusLift.cop2
 
-noncomputable def s3 : (ZMod 2)[X] := X^6 + X^4 + X^3 + X + 1
-noncomputable def t3 : (ZMod 2)[X] := X^4 + X^2 + X
+noncomputable abbrev s3 : (ZMod 2)[X] := FrobeniusLift.s3
+noncomputable abbrev t3 : (ZMod 2)[X] := FrobeniusLift.t3
 
-lemma cop3 : IsCoprime f2 (X ^ 8 - X) := by
-  rw [CharTwo.sub_eq_add]
-  refine ⟨s3, t3, ?_⟩
-  have h2 : (2 : (ZMod 2)[X]) = 0 := CharP.cast_eq_zero _ 2
-  unfold f2 s3 t3
-  ring_nf
-  simp [h2]
+lemma cop3 : IsCoprime f2 (X ^ 8 - X) := FrobeniusLift.cop3
 
-lemma f2_irreducible : Irreducible f2 := by
-  rw [Polynomial.irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime (k := ZMod 2) (f := f2) (by rw [f2_natDegree]; norm_num)]
-  have hcard : Nat.card (ZMod 2) = 2 := by simp
-  rw [hcard, f2_natDegree]
-  norm_num only [Nat.reducePow]
-  constructor
-  · simpa using f2_dvd_X64_sub_X
-  · intro m hm hmne
-    have hmle : m ≤ 6 := Nat.le_of_dvd (by norm_num) hm
-    interval_cases m <;> simp_all
-    · simpa using cop1
-    · simpa using cop2
-    · simpa using cop3
+lemma f2_irreducible : Irreducible f2 := FrobeniusLift.f2_irreducible
 
-instance : Fact (Irreducible f2) := ⟨f2_irreducible⟩
+/-- `F = F₂[X]/(X^6+X+1)` and the class `a` of `X`. -/
 abbrev F := AdjoinRoot f2
-noncomputable def a : F := AdjoinRoot.root f2
+
+noncomputable abbrev a : F := FrobeniusLift.a
 
 /-! ## 2. The residue field `F = F₂[X]/(X^6+X+1)` and the maps induced by `rho`, `mu` -/
 
@@ -377,7 +291,7 @@ noncomputable def eState : State ≃ F :=
 lemma eState_rho (x : State) : eState (rho x) = rhoF (eState x) := by
   apply coordsF.injective
   funext i
-  simp [eState, rho, rhoF, coordRho, coordRhoFun]
+  simp [eState, rho, F2Toy.rho, rhoF, coordRho, coordRhoFun]
 
 lemma eState_mu (x : State) : eState (mu x) = muF (eState x) := by
   apply coordsF.injective
@@ -388,321 +302,130 @@ lemma eState_mu (x : State) : eState (mu x) = muF (eState x) := by
 /-! ## 3. `R_k = (ZMod (2^k))[X]/(X^6+X+1)`, its reduction `red`, and the lifted
 Frobenius `sigma`
 
-The definitions and lemmas in this section (the ring `R k`, the reduction
-`red k hk`, the Hensel-lifted Frobenius `sigma k hk`, and
-`red_sigma_apply`) are copied from `FrobeniusLift.lean` so that this file is
-self-contained. -/
+The ring `R k`, the reduction `red k hk`, the Hensel-lifted Frobenius
+`sigma k hk`, and the compatibility lemma `red_sigma_apply` are reused from
+`FrobeniusLift.lean`; the names below remain available as aliases. -/
 section General
 
-abbrev A (k : ℕ) := ZMod (2 ^ k)
-abbrev fk (k : ℕ) : (A k)[X] := X ^ 6 + X + 1
-abbrev R (k : ℕ) := AdjoinRoot (fk k)
-noncomputable def alpha (k : ℕ) : R k := AdjoinRoot.root (fk k)
-abbrev I (k : ℕ) : Ideal (R k) := Ideal.span {(2 : R k)}
-abbrev fR (k : ℕ) : (R k)[X] := X ^ 6 + X + 1
+abbrev A (k : ℕ) := FrobeniusLift.A k
 
-lemma fk_monic (k : ℕ) : (fk k).Monic := by
-  unfold fk; monicity!
+abbrev fk (k : ℕ) : (A k)[X] := FrobeniusLift.fk k
 
-lemma fk_natDegree (k : ℕ) (hk : 0 < k) : (fk k).natDegree = 6 := by
-  have h2 : 1 < 2 ^ k := by
-    have h1 : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-    simp at h1; omega
-  have : Fact (1 < 2 ^ k) := ⟨h2⟩
-  unfold fk; compute_degree!
+abbrev R (k : ℕ) := FrobeniusLift.R k
 
-noncomputable def cast2 (k : ℕ) (hk : 0 < k) : A k →+* ZMod 2 :=
-  ZMod.castHom (by simpa using (pow_dvd_pow 2 hk : 2 ^ 1 ∣ 2 ^ k)) (ZMod 2)
+noncomputable abbrev alpha (k : ℕ) : R k := FrobeniusLift.alpha k
 
-lemma fk_map_cast2 (k : ℕ) (hk : 0 < k) : (fk k).map (cast2 k hk) = f2 := by
-  unfold fk f2
-  simp
+abbrev I (k : ℕ) : Ideal (R k) := FrobeniusLift.I k
 
-noncomputable def red (k : ℕ) (hk : 0 < k) : R k →+* F :=
-  AdjoinRoot.map (cast2 k hk) (fk k) f2 (by rw [fk_map_cast2])
+abbrev fR (k : ℕ) : (R k)[X] := FrobeniusLift.fR k
+
+lemma fk_monic (k : ℕ) : (fk k).Monic := FrobeniusLift.fk_monic k
+
+lemma fk_natDegree (k : ℕ) (hk : 0 < k) : (fk k).natDegree = 6 :=
+  FrobeniusLift.fk_natDegree k hk
+
+abbrev cast2 (k : ℕ) (hk : 0 < k) : A k →+* ZMod 2 := FrobeniusLift.cast2 k hk
+
+lemma fk_map_cast2 (k : ℕ) (hk : 0 < k) : (fk k).map (cast2 k hk) = f2 :=
+  FrobeniusLift.fk_map_cast2 k hk
+
+abbrev red (k : ℕ) (hk : 0 < k) : R k →+* F := FrobeniusLift.red k hk
 
 @[simp] lemma red_of (k : ℕ) (hk : 0 < k) (r : A k) :
-    red k hk (AdjoinRoot.of (fk k) r) = AdjoinRoot.of f2 (cast2 k hk r) := by
-  simp [red]
+    red k hk (AdjoinRoot.of (fk k) r) = AdjoinRoot.of f2 (cast2 k hk r) :=
+  FrobeniusLift.red_of k hk r
 
-@[simp] lemma red_root (k : ℕ) (hk : 0 < k) : red k hk (alpha k) = a := by
-  simp [red, alpha, a]
+@[simp] lemma red_root (k : ℕ) (hk : 0 < k) : red k hk (alpha k) = a :=
+  FrobeniusLift.red_root k hk
 
 lemma red_mk (k : ℕ) (hk : 0 < k) (p : (A k)[X]) :
-    red k hk (AdjoinRoot.mk (fk k) p) = AdjoinRoot.mk f2 (p.map (cast2 k hk)) := by
-  rw [red, AdjoinRoot.map, AdjoinRoot.lift_mk, ← Polynomial.eval₂_map, ← AdjoinRoot.algebraMap_eq]
-  exact AdjoinRoot.aeval_eq (p.map (cast2 k hk))
+    red k hk (AdjoinRoot.mk (fk k) p) = AdjoinRoot.mk f2 (p.map (cast2 k hk)) :=
+  FrobeniusLift.red_mk k hk p
+
 lemma zmod_mem_span_two {k : ℕ} (hk : 0 < k) {x : A k}
-    (hx : cast2 k hk x = 0) : x ∈ Ideal.span {(2 : A k)} := by
-  have : NeZero (2 ^ k) := ⟨pow_ne_zero _ (by norm_num)⟩
-  have hv : ((x.val : ℕ) : ZMod 2) = 0 := by
-    rw [ZMod.natCast_val, ← ZMod.castHom_apply]
-    exact hx
-  have hdvd : 2 ∣ x.val := (ZMod.natCast_eq_zero_iff x.val 2).mp hv
-  obtain ⟨q, hq⟩ := hdvd
-  rw [Ideal.mem_span_singleton]
-  refine ⟨(q : A k), ?_⟩
-  rw [← ZMod.natCast_zmod_val x, hq]
-  push_cast
-  ring
+    (hx : cast2 k hk x = 0) : x ∈ Ideal.span {(2 : A k)} :=
+  FrobeniusLift.zmod_mem_span_two hk hx
 
 lemma map_cast2_eq_zero_mem (k : ℕ) (hk : 0 < k) (r : (A k)[X])
-    (hr : r.map (cast2 k hk) = 0) : r ∈ Ideal.span {(C (2 : A k))} := by
-  have hcoeff : ∀ n, cast2 k hk (r.coeff n) = 0 := fun n => by
-    have := congrArg (fun p : (ZMod 2)[X] => p.coeff n) hr
-    simpa [Polynomial.coeff_map] using this
-  have hterm : ∀ n ∈ r.support, C (r.coeff n) * X ^ n ∈ Ideal.span {(C (2 : A k))} := by
-    intro n hn
-    have hmem : r.coeff n ∈ Ideal.span {(2 : A k)} := zmod_mem_span_two hk (hcoeff n)
-    rw [Ideal.mem_span_singleton] at hmem ⊢
-    obtain ⟨q, hq⟩ := hmem
-    rw [hq]
-    refine ⟨C q * X ^ n, ?_⟩
-    rw [map_mul]
-    ring
-  rw [Polynomial.as_sum_support_C_mul_X_pow r]
-  exact Ideal.sum_mem _ hterm
+    (hr : r.map (cast2 k hk) = 0) : r ∈ Ideal.span {(C (2 : A k))} :=
+  FrobeniusLift.map_cast2_eq_zero_mem k hk r hr
 
-lemma ker_red_le (k : ℕ) (hk : 0 < k) {x : R k} (hx : red k hk x = 0) : x ∈ I k := by
-  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective x
-  set r : (A k)[X] := p %ₘ fk k with hrdef
-  have hmk_eq : AdjoinRoot.mk (fk k) p = AdjoinRoot.mk (fk k) r := by
-    rw [AdjoinRoot.mk_eq_mk]
-    refine ⟨p /ₘ fk k, ?_⟩
-    have h := Polynomial.modByMonic_eq_sub_mul_div p (fk k)
-    rw [← hrdef] at h
-    rw [h]; ring
-  have hxr : red k hk (AdjoinRoot.mk (fk k) r) = 0 := by
-    rw [← hmk_eq]; exact hx
-  rw [red_mk] at hxr
-  have hdvd : f2 ∣ r.map (cast2 k hk) := AdjoinRoot.mk_eq_zero.mp hxr
-  have hmap_zero : r.map (cast2 k hk) = 0 := by
-    by_contra hq
-    have hdeg : (r.map (cast2 k hk)).natDegree < 6 := by
-      have h1 : (r.map (cast2 k hk)).natDegree ≤ r.natDegree := Polynomial.natDegree_map_le
-      have h2 : r.natDegree < 6 := by
-        have hneq1 : fk k ≠ 1 := by
-          intro h
-          have := congrArg Polynomial.natDegree h
-          rw [fk_natDegree k hk] at this
-          simp at this
-        have hlt := Polynomial.natDegree_modByMonic_lt p (fk_monic k) hneq1
-        rw [← hrdef] at hlt
-        rw [fk_natDegree k hk] at hlt
-        exact hlt
-      omega
-    have hle := Polynomial.natDegree_le_of_dvd hdvd hq
-    rw [f2_natDegree] at hle
-    omega
-  have hrmem : r ∈ Ideal.span {(C (2 : A k))} := map_cast2_eq_zero_mem k hk r hmap_zero
-  rw [Ideal.mem_span_singleton] at hrmem
-  obtain ⟨q, hq⟩ := hrmem
-  rw [hmk_eq, hq, map_mul]
-  have hmkC : AdjoinRoot.mk (fk k) (C (2 : A k)) = (2 : R k) := by
-    rw [AdjoinRoot.mk_C]; rfl
-  rw [hmkC, Ideal.mem_span_singleton]
-  exact ⟨AdjoinRoot.mk (fk k) q, by ring⟩
+lemma ker_red_le (k : ℕ) (hk : 0 < k) {x : R k} (hx : red k hk x = 0) : x ∈ I k :=
+  FrobeniusLift.ker_red_le k hk hx
 
-lemma red_two_zero (k : ℕ) (hk : 0 < k) : red k hk (2 : R k) = 0 := by
-  have h : (2 : R k) = AdjoinRoot.of (fk k) (2 : A k) := by
-    rw [map_ofNat]
-  rw [h, red_of]
-  rw [show cast2 k hk (2 : A k) = 0 from ?_]
-  · rw [map_zero]
-  · rw [map_ofNat]
-    decide
+lemma red_two_zero (k : ℕ) (hk : 0 < k) : red k hk (2 : R k) = 0 :=
+  FrobeniusLift.red_two_zero k hk
 
-lemma ker_red (k : ℕ) (hk : 0 < k) : RingHom.ker (red k hk) = I k := by
-  ext x
-  constructor
-  · intro hx
-    exact ker_red_le k hk hx
-  · intro hx
-    rw [RingHom.mem_ker]
-    rw [Ideal.mem_span_singleton] at hx
-    obtain ⟨y, rfl⟩ := hx
-    rw [map_mul, red_two_zero, zero_mul]
+lemma ker_red (k : ℕ) (hk : 0 < k) : RingHom.ker (red k hk) = I k :=
+  FrobeniusLift.ker_red k hk
 
-lemma two_pow_eq_zero (k : ℕ) : (2 : R k) ^ k = 0 := by
-  have hA : ((2 ^ k : ℕ) : A k) = 0 := by
-    rw [ZMod.natCast_eq_zero_iff]
-  have h : ((2 ^ k : ℕ) : R k) = 0 := by
-    rw [← map_natCast (AdjoinRoot.of (fk k)) (2 ^ k), hA, map_zero]
-  rw [← h]
-  simp
+lemma two_pow_eq_zero (k : ℕ) : (2 : R k) ^ k = 0 := FrobeniusLift.two_pow_eq_zero k
 
-lemma I_pow_eq_bot (k : ℕ) : (I k) ^ k = ⊥ := by
-  unfold I
-  rw [Ideal.span_singleton_pow, two_pow_eq_zero k, Ideal.span_singleton_zero]
+lemma I_pow_eq_bot (k : ℕ) : (I k) ^ k = ⊥ := FrobeniusLift.I_pow_eq_bot k
 
-lemma isAdicComplete_I (k : ℕ) (hk : 0 < k) : IsAdicComplete (I k) (R k) := by
-  have hbot : (I k) ^ k = ⊥ := I_pow_eq_bot k
-  refine { haus' := ?_, prec' := ?_ }
-  · intro x hx
-    have h := hx k
-    rw [show (I k) ^ k • (⊤ : Ideal (R k)) = ⊥ by rw [smul_eq_mul, Ideal.mul_top, hbot]] at h
-    exact SModEq.bot.mp h
-  · intro f hf
-    refine ⟨f k, ?_⟩
-    intro n
-    by_cases hn : n ≤ k
-    · exact hf hn
-    · have hpow : (I k) ^ n = ⊥ := by
-        rw [eq_bot_iff, ← hbot]
-        exact Ideal.pow_le_pow_right (by omega)
-      rw [show (I k) ^ n • (⊤ : Ideal (R k)) = ⊥ by rw [smul_eq_mul, Ideal.mul_top, hpow]]
-      have hkn : k ≤ n := by omega
-      have hk' := hf hkn
-      rw [show (I k) ^ k • (⊤ : Ideal (R k)) = ⊥ by rw [smul_eq_mul, Ideal.mul_top, hbot]] at hk'
-      exact SModEq.bot.mpr (SModEq.bot.mp hk').symm
+lemma isAdicComplete_I (k : ℕ) (hk : 0 < k) : IsAdicComplete (I k) (R k) :=
+  FrobeniusLift.isAdicComplete_I k hk
 
-lemma fR_eval_alpha (k : ℕ) : (fR k).eval (alpha k) = 0 := by
-  have h : fR k = (fk k).map (AdjoinRoot.of (fk k)) := by
-    unfold fR fk; simp
-  rw [h, Polynomial.eval_map]
-  exact AdjoinRoot.eval₂_root (fk k)
+lemma fR_eval_alpha (k : ℕ) : (fR k).eval (alpha k) = 0 :=
+  FrobeniusLift.fR_eval_alpha k
 
-lemma fR_alpha_six (k : ℕ) : alpha k ^ 6 = -(alpha k) - 1 := by
-  have h := fR_eval_alpha k
-  have h' : alpha k ^ 6 + alpha k + 1 = 0 := by simpa [fR] using h
-  linear_combination h'
+lemma fR_alpha_six (k : ℕ) : alpha k ^ 6 = -(alpha k) - 1 :=
+  FrobeniusLift.fR_alpha_six k
 
-lemma fR_eval_alpha_sq_mem (k : ℕ) : (fR k).eval (alpha k ^ 2) ∈ I k := by
-  have hval : (fR k).eval (alpha k ^ 2) = (alpha k ^ 2) ^ 6 + alpha k ^ 2 + 1 := by simp [fR]
-  rw [hval, Ideal.mem_span_singleton]
-  refine ⟨alpha k ^ 2 + alpha k + 1, ?_⟩
-  calc (alpha k ^ 2) ^ 6 + alpha k ^ 2 + 1 = (alpha k ^ 6) ^ 2 + alpha k ^ 2 + 1 := by ring
-    _ = (-(alpha k) - 1) ^ 2 + alpha k ^ 2 + 1 := by rw [fR_alpha_six k]
-    _ = 2 * (alpha k ^ 2 + alpha k + 1) := by ring
+lemma fR_eval_alpha_sq_mem (k : ℕ) : (fR k).eval (alpha k ^ 2) ∈ I k :=
+  FrobeniusLift.fR_eval_alpha_sq_mem k
 
-lemma fR_derivative_eval_mem (k : ℕ) : (fR k).derivative.eval (alpha k ^ 2) - 1 ∈ I k := by
-  have hval : (fR k).derivative.eval (alpha k ^ 2) - 1 = 2 * (3 * alpha k ^ 10) := by
-    simp [fR]; ring
-  rw [hval, Ideal.mem_span_singleton]
-  exact ⟨3 * alpha k ^ 10, rfl⟩
+lemma fR_derivative_eval_mem (k : ℕ) :
+    (fR k).derivative.eval (alpha k ^ 2) - 1 ∈ I k :=
+  FrobeniusLift.fR_derivative_eval_mem k
 
 lemma exists_root (k : ℕ) (hk : 0 < k) :
-    ∃ β : R k, (fR k).IsRoot β ∧ β - alpha k ^ 2 ∈ I k := by
-  have : IsAdicComplete (I k) (R k) := isAdicComplete_I k hk
-  have : HenselianRing (R k) (I k) := inferInstance
-  have hmonic : (fR k).Monic := by unfold fR; monicity!
-  have hsimple : IsUnit (Ideal.Quotient.mk (I k) ((fR k).derivative.eval (alpha k ^ 2))) := by
-    have hmem := fR_derivative_eval_mem k
-    have hq : Ideal.Quotient.mk (I k) ((fR k).derivative.eval (alpha k ^ 2)) = 1 := by
-      rw [← map_one (Ideal.Quotient.mk (I k)), Ideal.Quotient.eq]
-      simpa using hmem
-    rw [hq]
-    exact isUnit_one
-  exact HenselianRing.is_henselian (f := fR k) hmonic (alpha k ^ 2) (fR_eval_alpha_sq_mem k) hsimple
+    ∃ β : R k, (fR k).IsRoot β ∧ β - alpha k ^ 2 ∈ I k :=
+  FrobeniusLift.exists_root k hk
 
-
-noncomputable def beta (k : ℕ) (hk : 0 < k) : R k := (exists_root k hk).choose
+noncomputable abbrev beta (k : ℕ) (hk : 0 < k) : R k := FrobeniusLift.beta k hk
 
 lemma beta_isRoot (k : ℕ) (hk : 0 < k) : (fR k).IsRoot (beta k hk) :=
-  (exists_root k hk).choose_spec.1
+  FrobeniusLift.beta_isRoot k hk
 
 lemma beta_sub_mem (k : ℕ) (hk : 0 < k) : beta k hk - alpha k ^ 2 ∈ I k :=
-  (exists_root k hk).choose_spec.2
+  FrobeniusLift.beta_sub_mem k hk
 
 lemma root_unique (k : ℕ) (hk : 0 < k) {a b : R k}
     (ha : (fR k).IsRoot a) (hb : (fR k).IsRoot b)
-    (hab : a - b ∈ I k) (hda : (fR k).derivative.eval a - 1 ∈ I k) : a = b := by
-  have hnil : ∀ x ∈ I k, IsNilpotent x := by
-    intro x hx
-    refine ⟨k, ?_⟩
-    have hpow : x ^ k ∈ (I k) ^ k := Ideal.pow_mem_pow hx k
-    rwa [I_pow_eq_bot k] at hpow
-  obtain ⟨c, hc⟩ := Polynomial.exists_mul_sq_add_linear_part_eq_eval_add (fR k) a (b - a)
-  have hale : (fR k).eval a = 0 := ha
-  have hble : (fR k).eval (a + (b - a)) = 0 := by rw [add_sub_cancel]; exact hb
-  have hprod : (c * (b - a) + (fR k).derivative.eval a) * (b - a) = 0 := by
-    have h := hc
-    rw [hale, hble] at h
-    simp only [add_zero] at h
-    calc (c * (b - a) + (fR k).derivative.eval a) * (b - a)
-        = c * (b - a) ^ 2 + (fR k).derivative.eval a * (b - a) := by ring
-      _ = 0 := h
-  set u : R k := c * (b - a) + (fR k).derivative.eval a with hu_def
-  have hz : u - 1 ∈ I k := by
-    have h1 : c * (b - a) ∈ I k := by
-      have hneg : b - a = -(a - b) := by ring
-      rw [hneg]
-      exact Ideal.mul_mem_left _ c ((Ideal.neg_mem_iff _).2 hab)
-    have h2 : (fR k).derivative.eval a - 1 ∈ I k := hda
-    have hu : u - 1 = c * (b - a) + ((fR k).derivative.eval a - 1) := by rw [hu_def]; ring
-    rw [hu]
-    exact Ideal.add_mem _ h1 h2
-  obtain ⟨v, hv⟩ := (hnil (u - 1) hz).isUnit_one_add
-  have hprod' : u * (b - a) = 0 := hprod
-  have hv' : (v : R k) = u := by rw [hv]; ring
-  rw [← hv'] at hprod'
-  have hba : b - a = 0 := by
-    have h := congrArg (fun x : R k => ((v⁻¹ : (R k)ˣ) : R k) * x) hprod'
-    simpa [← mul_assoc] using h
-  exact (sub_eq_zero.mp hba).symm
+    (hab : a - b ∈ I k) (hda : (fR k).derivative.eval a - 1 ∈ I k) : a = b :=
+  FrobeniusLift.root_unique k hk ha hb hab hda
 
 lemma beta_derivative_mem (k : ℕ) (hk : 0 < k) :
-    (fR k).derivative.eval (beta k hk) - 1 ∈ I k := by
-  have h1 : beta k hk - alpha k ^ 2 ∈ I k := beta_sub_mem k hk
-  obtain ⟨c, hc⟩ := Polynomial.sub_dvd_eval_sub (beta k hk) (alpha k ^ 2) ((fR k).derivative)
-  have h2 : (fR k).derivative.eval (beta k hk) - (fR k).derivative.eval (alpha k ^ 2) ∈ I k := by
-    rw [hc]
-    exact Ideal.mul_mem_right c (I k) h1
-  have h3 := fR_derivative_eval_mem k
-  have h4 : (fR k).derivative.eval (beta k hk) - 1 =
-      ((fR k).derivative.eval (beta k hk) - (fR k).derivative.eval (alpha k ^ 2)) +
-      ((fR k).derivative.eval (alpha k ^ 2) - 1) := by ring
-  rw [h4]
-  exact Ideal.add_mem _ h2 h3
+    (fR k).derivative.eval (beta k hk) - 1 ∈ I k :=
+  FrobeniusLift.beta_derivative_mem k hk
 
 lemma eq_beta_of_root (k : ℕ) (hk : 0 < k) {b : R k}
-    (hb : (fR k).IsRoot b) (hb2 : b - alpha k ^ 2 ∈ I k) : b = beta k hk := by
-  have hmem : beta k hk - b ∈ I k := by
-    have h1 := beta_sub_mem k hk
-    have h2 := hb2
-    have : beta k hk - b = (beta k hk - alpha k ^ 2) - (b - alpha k ^ 2) := by ring
-    rw [this]
-    exact Ideal.sub_mem _ h1 h2
-  exact (root_unique k hk (beta_isRoot k hk) hb hmem (beta_derivative_mem k hk)).symm
+    (hb : (fR k).IsRoot b) (hb2 : b - alpha k ^ 2 ∈ I k) : b = beta k hk :=
+  FrobeniusLift.eq_beta_of_root k hk hb hb2
 
 lemma fk_eval₂_eq_fR (k : ℕ) (x : R k) :
-    (fk k).eval₂ (AdjoinRoot.of (fk k)) x = (fR k).eval x := by
-  have h : fR k = (fk k).map (AdjoinRoot.of (fk k)) := by unfold fR fk; simp
-  rw [h, Polynomial.eval_map]
+    (fk k).eval₂ (AdjoinRoot.of (fk k)) x = (fR k).eval x :=
+  FrobeniusLift.fk_eval₂_eq_fR k x
 
-noncomputable def sigma (k : ℕ) (hk : 0 < k) : R k →+* R k :=
-  AdjoinRoot.lift (AdjoinRoot.of (fk k)) (beta k hk) (by
-    rw [fk_eval₂_eq_fR]; exact beta_isRoot k hk)
+noncomputable abbrev sigma (k : ℕ) (hk : 0 < k) : R k →+* R k :=
+  FrobeniusLift.sigma k hk
 
 @[simp] lemma sigma_of (k : ℕ) (hk : 0 < k) (r : A k) :
-    sigma k hk (AdjoinRoot.of (fk k) r) = AdjoinRoot.of (fk k) r := by
-  simp [sigma]
+    sigma k hk (AdjoinRoot.of (fk k) r) = AdjoinRoot.of (fk k) r :=
+  FrobeniusLift.sigma_of k hk r
 
-@[simp] lemma sigma_alpha (k : ℕ) (hk : 0 < k) : sigma k hk (alpha k) = beta k hk := by
-  simp [sigma, alpha]
+@[simp] lemma sigma_alpha (k : ℕ) (hk : 0 < k) : sigma k hk (alpha k) = beta k hk :=
+  FrobeniusLift.sigma_alpha k hk
 
-abbrev Frob : F →+* F := (frobeniusAlgHom (ZMod 2) F).toRingHom
+abbrev Frob : F →+* F := FrobeniusLift.Frob
 
-@[simp] lemma Frob_apply (x : F) : Frob x = x ^ 2 := by
-  simp [Frob]
+@[simp] lemma Frob_apply (x : F) : Frob x = x ^ 2 := FrobeniusLift.Frob_apply x
 
 lemma red_sigma_apply (k : ℕ) (hk : 0 < k) (x : R k) :
-    red k hk (sigma k hk x) = Frob (red k hk x) := by
-  have hhom : (red k hk).comp (sigma k hk) = Frob.comp (red k hk) := by
-    apply AdjoinRoot.ringHom_ext (p := fk k)
-    · ext r
-      simp only [RingHom.comp_apply, sigma_of, red_of]
-      have h := (frobeniusAlgHom (ZMod 2) F).commutes (cast2 k hk r)
-      simpa [Frob, AdjoinRoot.algebraMap_eq] using h.symm
-    · change red k hk (sigma k hk (alpha k)) = Frob (red k hk (alpha k))
-      rw [sigma_alpha, red_root, Frob_apply]
-      have hmem : beta k hk - alpha k ^ 2 ∈ RingHom.ker (red k hk) := by
-        rw [ker_red k hk]; exact beta_sub_mem k hk
-      have h0 : red k hk (beta k hk) = red k hk (alpha k ^ 2) := by
-        rw [RingHom.mem_ker, map_sub] at hmem
-        exact sub_eq_zero.mp hmem
-      rw [h0, map_pow, red_root]
-  exact DFunLike.congr_fun hhom x
+    red k hk (sigma k hk x) = Frob (red k hk x) :=
+  FrobeniusLift.red_sigma_apply k hk x
+
 end General
 
 /-! ## 4. Lifting `rho` and `mu` to `A_k`-linear endomorphisms of `R_k`
@@ -847,15 +570,15 @@ lemma eState_symm_muF (y : F) : eState.symm (muF y) = mu (eState.symm y) := by
 lemma eState_symm_evalWordF (w : List Bool) (x : State) :
     eState.symm (evalWordF w (eState x)) = evalWord w x := by
   induction w generalizing x with
-  | nil => simp [evalWordF, evalWord]
+  | nil => simp [evalWordF, evalWord, F2Toy.evalWord]
   | cons b w ih =>
       have h2 : evalWordF w (eState x) = eState (evalWord w x) := by
         rw [← ih, eState.apply_symm_apply]
       rw [evalWordF, evalWord, h2]
       cases b
-      · simp only [genF, gen, Bool.false_eq_true, ↓reduceIte]
+      · simp only [genF, F2Toy.gen, Bool.false_eq_true, ↓reduceIte, F2Toy.evalWord]
         simpa using eState_symm_muF (eState (evalWord w x))
-      · simp only [genF, gen, ↓reduceIte]
+      · simp only [genF, F2Toy.gen, ↓reduceIte, F2Toy.evalWord]
         simpa using eState_symm_rhoF (eState (evalWord w x))
 
 /-! ### Frobenius on `F`: bijectivity and square -/

@@ -13,7 +13,7 @@ f2toy 是一个纯 Python 的玩具数学工具包。下面说明支持的版本
 
 | Version | Supported |
 | ------- | --------- |
-| latest 0.x (currently 0.55.0) | ✅ |
+| latest 0.x (currently 0.56.0) | ✅ |
 | older releases | ❌ |
 
 ## Reporting a vulnerability / 报告漏洞

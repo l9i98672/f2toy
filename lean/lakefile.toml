@@ -17,6 +17,8 @@ defaultTargets = [
   "FrobeniusLiftMembership",
   "GenericCertificates",
   "PrimitiveRoots",
+  "QuadraticCharacterSums",
+  "PermutationCertificates",
 ]
 
 [[require]]
@@ -90,4 +92,12 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "PrimitiveRoots"
+allowNonModules = true
+
+[[lean_lib]]
+name = "QuadraticCharacterSums"
+allowNonModules = true
+
+[[lean_lib]]
+name = "PermutationCertificates"
 allowNonModules = true

@@ -25,6 +25,8 @@
 | `f2toy/_certificate_checker.py` | `CHECKER_SOURCE`：`CertificateChecker.lean` 的内嵌回退；`GENERIC_CHECKER_SOURCE`：`GenericCertificates.lean` 的内嵌回退（wheel 没有 `lean/` 时使用） |
 | `tests/test_certificates.py` | 生成、校验、失败场景、第二例子、任意生成元、渲染同步、CLI、可选 Lean 集成测试 |
 | `tests/test_certificates_generic.py` | **新增**：有限状态机与有限幺半群/群的生成、校验、失败场景、渲染、CLI `--generic`、可选 Lean 集成测试（83 个） |
+| `lean/PermutationCertificates.lean` | **新增（本次改动）**：生成文件 = 通用检查器原文 + 置换实现扩展（`PERMUTATION_CHECKER_SOURCE`）+ 3 个置换群例子；不要手改 |
+| `tests/test_certificates_permutation.py` | **新增（本次改动）**：置换群证书的生成、校验、失败场景、渲染同步、CLI `--permutation`、可选 Lean 集成测试（27 个） |
 | `CERTIFICATES.md` | 本文件 |
 
 ## 证明生产式的检查器（`lean/CertificateChecker.lean`）
@@ -400,3 +402,136 @@ lake env lean C:\Users\李\Documents\deepseek-harness\default-workspace\f2toy-mo
 - **文档合并**：`README.md`、`lean/README.md`、`LEAN_MODULE_MAP.md` 需要补 `GenericCertificates.lean` 条目与新 API（`certify_state_machine`、`certify_finite_monoid`、`certify_finite_group`、`render_generic_examples_lean`、CLI `--generic`），并把证书测试描述更新为「`tests/test_certificates.py` 50 个 + `tests/test_certificates_generic.py` 83 个」；`CHANGELOG.md`、版本号（如 0.54.0 → 0.55.0）、`AXIOMS.md`/`PROOF_LEDGER.md`/`FINAL_AUDIT.md` 由 lead 统一更新（新定理仍只依赖 Lean 标准三公理，无 `sorry`/`native_decide`/新公理）。
 - **打包**：`MANIFEST.in` 已有 `recursive-include lean *.lean *.md *.toml *.json`，新 Lean 文件会自动进 sdist；wheel 不含 `lean/`，由 `GENERIC_CHECKER_SOURCE` 内嵌回退覆盖。可在 `f2toy/__init__.py` 导出新 API、或加 console script（当前未做，非必需）。
 - **测试建议**：合入后跑 `python -m unittest discover -s tests`（默认应 359 tests OK / skipped=4，若其他分支新增测试数会更多）；设 `F2TOY_RUN_LEAN=1` 且 `lake` 在 PATH 时跑全量 Lean 集成（约 1 分钟）；另外单独 `lake env lean lean/GenericCertificates.lean`。
+
+## 置换生成元构造有限群证书（新增，2026-12-20）
+
+本节补上 0.55.0「只接受现成乘法表、不能从置换生成元自动建表」的边界。新增一条从**置换生成元**到**有限群乘法表 + 见证词 + 内核检查证书**的完整 Python → Lean 流水线；通用表检查器 `lean/GenericCertificates.lean` 未改动，仍负责 `checkMon` / `isGroupTable` / `groupCert_is_subgroup`，置换部分以新的扩展段 `PERMUTATION_CHECKER_SOURCE`（命名空间 `F2ToyPermutationCertificates`）叠加在同一文件里，不新增公理。
+
+### 1. Python API 与约定
+
+```python
+from f2toy.certify import (
+    compose_permutations, permutation_group,
+    certify_permutation_group, verify_permutation_certificate,
+    render_permutation_group_lean, render_permutation_examples_lean,
+    example_permutation_groups,
+    build_permutation_group_certificate,          # = certify_permutation_group
+    PermutationGroup, PermutationGroupCertificate, DEFAULT_PERMUTATION_NAMESPACE,
+    PERMUTATION_CHECKER_SOURCE,
+)
+
+# S_3：3 次对称群，(1,2,0) 是 3-循环，(1,0,2) 是换位；复合约定 (p ∘ q)(i) = p[q[i]]
+cert = certify_permutation_group(
+    3, [(1, 2, 0), (1, 0, 2)],
+    generator_names=("cycle", "swap"),
+    namespace="F2ToyPermutationCertificates.Examples.SymmetricThree",
+    expected_size=6,                    # 可选：断言生成子群的阶
+)
+cert.size, cert.degree                  # 6, 3
+cert.elements[0], cert.elements[1]      # (0,1,2)（单位元在前），其余按字典序
+cert.words                              # 与 elements 对齐的见证词
+cert.generator_elements                 # 生成元在乘法表中的下标 (3, 2)
+cert.table_certificate                  # kind="group" 的 FiniteMonoidCertificate
+verify_permutation_certificate(cert)    # 幂等；坏数据抛 CertificateError
+source = render_permutation_group_lean(cert)   # 自包含 Lean：通用检查器 + 扩展 + 证书段
+
+# Z/6：6 点上的 6-循环
+c6 = certify_permutation_group(6, [(1, 2, 3, 4, 5, 0)], generator_names=("shift",))
+
+# 置换/复合校验与纯表构造（不生成 Lean 证书）
+compose_permutations((1, 2, 0), (1, 0, 2))    # (2, 1, 0)
+group = permutation_group(4, [(1, 2, 3, 0)], expected_size=4)   # S_4 中的 4 阶循环子群
+group.mul_table, group.entries, group.generator_elements
+trivial = permutation_group(4, [])             # 空生成元列表：1 元群，表 [[0]]
+```
+
+- **置换表示**：`degree` 为正整数 `n`；置换是 `0..n-1` 的排列，以单行记号元组 `(p(0), ..., p(n-1))` 给出。`_normalize_permutation` 逐项校验：必须是序列（拒绝 `str`/`bytes`）、长度恰为 `n`、每项是真正整数（拒绝 `bool`、浮点）且在 `0..n-1` 内、各项互异。`generators` 可为空、可重复；空列表生成平凡群。
+- **复合约定**：`compose_permutations(left, right)` 返回 `left ∘ right`，即 `(left ∘ right)(i) = left[right[i]]`（`right` 先作用），两边都先校验为同阶置换。这与 `_symmetric_three_table` 及 Lean `comp p q i = p (q i)` 一致。见证词 `[g₁, …, gₖ]` 表示 `gen[g₁] ∘ (… ∘ (gen[gₖ] ∘ id))`（首字母最后作用），与线性/幺半群证书的 `evalMul` 约定一致。
+- **`PermutationGroup`**（冻结 dataclass）字段：`degree`、`generators`（校验后的生成元元组）、`elements`（单位元在首位，其余按字典序）、`words`、`mul_table`（`mul_table[a][b]` 是 `elements[a] ∘ elements[b]` 的下标）、`generator_elements`；属性 `identity`（恒为 0）、`size`、`entries`（`(permutation, word)` 对）。
+- **`PermutationGroupCertificate`**（冻结 dataclass）字段：`group: PermutationGroup` 与 `table_certificate: FiniteMonoidCertificate`；属性 `degree`、`size`、`generators`、`elements`、`words`、`entries`、`mul_table`、`generator_elements`、`identity`、`generator_names`、`namespace`（后两者取自表证书）。
+- **`certify_permutation_group(degree, generators, *, generator_names=None, namespace=DEFAULT_PERMUTATION_NAMESPACE, expected_size=None)`**：
+  1. 校验阶、置换、生成元名字（默认 `g0, g1, ...`，合法 Lean 标识符且互异）与命名空间；
+  2. `permutation_group` 从单位置换出发按生成元**左乘**做 BFS，新置换记下见证词 `(index,) + words[current]`；
+  3. 交叉核对：BFS 闭包必须等于朴素**左乘**不动点闭包，也必须等于朴素**右乘**不动点闭包；每个 `(置换,词)` 用 `compose_permutations` 直接求值核对；逐格核对 `elements[mul_table[a][b]] = elements[a] ∘ elements[b]`；核对 `0` 行为双单位元；每个元素的逆置换在集合中且表中双边逆成立；`expected_size` 若给出则核对阶；
+  4. 用 `certify_finite_group(mul_table, generator_elements, identity=0, generator_names=..., namespace=..., expected_size=size)` 构造并校验表证书（`kind="group"`，复用既有 Python 群公理检查与 BFS 交叉核对）；
+  5. 调 `verify_permutation_certificate` 再核对一遍后返回。
+- **`verify_permutation_certificate(certificate, degree=None, generators=None)`**：可显式覆盖阶/生成元。它按解析后的生成元重建期望的 `PermutationGroup`，逐项比对 `degree/generators/elements/words/mul_table/generator_elements`；再检查表证书 `kind="group"`、`identity=0`、表与生成元下标一致，调用 `verify_finite_monoid_certificate`、校验生成元名/命名空间，最后把每条表证书见证词用**置换复合**独立求值，要求等于对应 `elements[element]` 且全部元素恰好出现一次。任何不一致抛 `CertificateError`。
+- **渲染**：`render_permutation_group_lean(cert=None, *, include_checker=True)`（默认渲染第一个内置例子 `CyclicSix`）；`include_checker=False` 只输出证书段（要求目标文件已有通用检查器 + 扩展）。`render_permutation_examples_lean(*, include_checker=True)` 输出检查器 + 扩展 + 3 个内置例子，正是 `lean/PermutationCertificates.lean` 的内容（测试逐字节同步）。
+
+### 2. Lean 侧检查与结论
+
+生成文件由三段组成：`lean/GenericCertificates.lean` 原文 → `PERMUTATION_CHECKER_SOURCE`（`namespace F2ToyPermutationCertificates`）→ 具体证书段（如 `F2ToyPermutationCertificates.Examples.SymmetricThree`，段内 `open F2ToyGenericCertificates` 与 `open F2ToyPermutationCertificates`）。
+
+扩展段内容（全部 `decide`/`rfl`，无 `native_decide`/`sorry`/`admit`/新公理）：
+
+- `abbrev Perm n := Fin n → Fin n`；`permEq`（逐点布尔相等，`permEq_iff`）、`comp p q i = p (q i)`、`idPerm`、`nodupPerm`（`nodupPerm_iff`）、`evalPerm`、`inductive PermClosure (genPerms : Fin k → Perm n)`（单位元 + 对每个生成元左复合封闭）、`evalPerm_mem`。
+- `checkPermRealization mul one gens genPerms elems`：`elems one = idPerm`；`∀ a b, elems (mul a b) = comp (elems a) (elems b)`；`∀ g, elems (gens.get g) = genPerms g`；`checkPermElems`：`elems a` 两两不同（`nodupPerm`）且每个 `elems a` 是 `Fin n` 上的双射（像列表 `nodupFin`，有限自映射单射即双射）。`checkPermRealization_parts` 把这些布尔条件拆成命题。
+- `permClosure_iff_of_cert`：由 `checkMon mul one c = true`、`isGroupTable mul one = true` 与 `checkPermRealization ... = true` 推出
+  `(∀ p, PermClosure genPerms p ↔ ∃ x ∈ c.map Prod.fst, elems x = p) ∧ (∀ x, MonClosure mul one gens x ↔ x ∈ c.map Prod.fst) ∧ ((List.finRange m).map elems).Nodup`。
+  证明：生成方向对 `PermClosure` 归纳，用 `elems` 保乘法、`gens` 对应 `genPerms` 与 `checkMonClosed`；反向用表证书的见证词 `evalMul`，由 `evalPerm_of_evalMul`（对词归纳）得到 `elems (evalMul ... w) = evalPerm genPerms w`，再用 `evalPerm_mem`。
+
+每个具体证书段包含：`N`（置换阶）、`M`（群阶）、`mulTable : MulTable M`、`one : Fin M := 0`、每个生成元表下标 `def <name> : Fin M := ...`、`abbrev generators : List (Fin M)`、`def permGenerators : Fin generators.length → Perm N`（生成元置换的向量字面量）、`def elemPerm : Fin M → Perm N`（每个表元素对应的置换，向量字面量）、`def monoidCertificate : MonCert generators`，以及定理：
+
+- `monoidCertificate_check : checkMon mulTable one monoidCertificate = true := by decide`
+- `mulTable_group_check : isGroupTable mulTable one = true := by decide`
+- `permRealization_check : checkPermRealization mulTable one generators permGenerators elemPerm = true := by decide`
+- `generatedClosure_card : (monFinset monoidCertificate).card = M`
+- `generatedClosure_iff (x : Fin M) : MonClosure mulTable one generators x ↔ x ∈ monFinset monoidCertificate`
+- `generatedSubmonoid_mul_mem {x y} (hx) (hy) : mulTable x y ∈ monFinset monoidCertificate`
+- `generatedSubgroup_inv_mem {x} (hx) : ∃ y ∈ monFinset monoidCertificate, mulTable x y = one ∧ mulTable y x = one`
+- `permClosure_iff (p : Perm N) : PermClosure permGenerators p ↔ ∃ x : Fin M, x ∈ monFinset monoidCertificate ∧ elemPerm x = p`
+
+因此内核不只验证了一个抽象群表，还验证了这些置换确实是 `Fin N` 上的互异双射、乘法表逐格等于真实置换复合、生成元对得上，并给出「真正由给定置换生成的那些置换 = 表中 0..M-1 所实现的置换」的成员刻画（配合 `generatedClosure_card` 得到阶为 `M`）。
+
+### 3. 内置置换群例子与 CLI
+
+| 命名空间（`F2ToyPermutationCertificates.Examples.`） | 置换阶 `N` | 群阶 `M` | 生成元（名字 → 置换） |
+|---|---|---|---|
+| `CyclicSix` | 6 | 6 | `shift` → `(1,2,3,4,5,0)`（6-循环，`Z/6`） |
+| `SymmetricThree` | 3 | 6 | `cycle` → `(1,2,0)`，`swap` → `(1,0,2)`（`S_3`，非交换） |
+| `DihedralFour` | 4 | 8 | `rotation` → `(1,2,3,0)`，`reflection` → `(1,0,3,2)`（`D_4`，8 元非交换） |
+
+```powershell
+python -m f2toy.certify --permutation                                   # 检查器+扩展+3 段到 stdout
+python -m f2toy.certify --permutation --out lean/PermutationCertificates.lean
+python -m f2toy.certify --permutation --certificate-only                # 只输出 3 个证书段
+```
+
+`--permutation` 与 `--problem`（非 `all`）、`--generic` 互斥；不带 `--permutation` 时 CLI 行为与 0.55.0 完全一致。自定义置换群用 Python API `certify_permutation_group` + `render_permutation_group_lean(cert, include_checker=False)` 追加到已有「检查器 + 扩展」的文件（命名空间须互不相同；检查器与扩展只放一份，或直接 `render_permutation_group_lean(cert)` 自包含）。
+
+### 4. 测试与 Lean 实测证据（2026-12-20）
+
+- `python -m unittest tests.test_certificates_permutation`：**27 tests, OK (skipped=2)**（默认跳过 2 个 Lean 集成测试，约 0.9 秒）；设 `F2TOY_RUN_LEAN=1` 后 **27 tests, OK**（约 17.9 秒；两个集成测试分别编译 `render_permutation_examples_lean()`（3 个例子）和「3 个例子 + 自定义空生成元 4 元平凡群 + 自定义 `S_4` 中 4 阶循环子群」组合文件）。
+- 既有证书测试保持兼容：`python -m unittest tests.test_certificates tests.test_certificates_generic` → **133 tests, OK (skipped=4)**（50 + 83 不变）。
+- 全量默认测试 `python -m unittest discover -s tests`：**386 tests, OK (skipped=6)**（约 4.1 秒；359 既有 + 27 新增）。
+- `lake env lean lean/PermutationCertificates.lean` → 退出码 0（约 8.4 秒，无输出；通用检查器 + 置换扩展 + `CyclicSix` / `SymmetricThree` / `DihedralFour` 三段全部通过内核，无 `native_decide`/`sorry`/新公理）。
+- 额外临时内核实测（未入库，由 API 生成后 `lake env lean`）：
+  - 平凡群（`degree=4, generators=[]`，`permGenerators : Fin 0 → Perm 4 := ![]`）+ `S_4` 中 4 阶循环子群（生成元 `(1,2,3,0)`）→ 退出码 0（约 7.8 秒）；
+  - `A_4`（`degree=4`，生成元 `(1,2,0,3)` 与 `(1,0,3,2)`，12 元）→ 退出码 0（约 10.6 秒）；
+  - `S_4`（24 元，生成元 `(1,2,3,0)` 与 `(1,0,2,3)`）：Python 端构造/校验正常（`permutation_group(4, ...)` 阶 24）；但 Lean 端 `mulTable_group_check` 的 `by decide`（`isGroupTable` 的 `24³` 次表比较）超过默认 200000 heartbeats 超时，把该定理 `maxHeartbeats` 提到 2000000 后 10 分钟仍未完成，已终止。**24 元及以上置换群的 Lean 内核 `decide` 目前不实用**；`S_3`/`D_4`/`A_4` 及以下规模可编译。
+- `python -m ruff check f2toy/certify.py tests/test_certificates_permutation.py` → `All checks passed!`；`python -m mypy f2toy/certify.py` → `Success: no issues found in 1 source file`。
+- 新增测试覆盖：复合约定与非交换性、复合非法输入；`Z/6` 循环群的元素/词/加法表；`S_3` 结构（生成元下标、非交换表、表证书字段、暴力枚举一致）；`S_4`（24 元）与 `A_4`（12 元，含于是 `S_4` 子群）；真子群（单换位 2 元）、重复生成元、空生成元平凡群（任意阶）、单位元生成元、`degree=1`；默认名字/命名空间、别名、`expected_size` 正反例；非法阶/生成元（长度、越界、重复、非整数、`bool`、`float`、字符串、非序列）、非法名字/命名空间；校验器幂等、覆盖正确/错误生成元，以及篡改 `elements`/`words`/`mul_table`/`generator_elements`/`degree`/`generators`、表证书 `kind`/`identity`/表/生成元下标/空值/坏词/缺条目/重复条目/错位词/坏名字/坏命名空间、手拼不一致证书等全部拒绝；渲染内容与关键定理、`include_checker=False`、默认例子、无源码树时回退内嵌检查器、坏证书拒绝渲染；内置 3 例与 `render_permutation_examples_lean`、与 `lean/PermutationCertificates.lean` 逐字节同步、扩展段无禁用构造；CLI `--permutation` stdout / `--certificate-only --out` / 参数冲突 / 默认与 `--generic` 行为不变；可选 Lean 集成。
+
+### 5. 边界说明
+
+- **仅限有限置换群**：输入是 `0..n-1` 上的置换生成元；不处理抽象群表示、矩阵群、群同态/同构分类、正规子群/商群、Sylow 定理、轨道/稳定化子等进一步结论，也不构造陪集表。
+- **Python 端规模**：`permutation_group` 的 BFS 与逐格产品核对约 `O(|G|² · n)`，纯 Python 可轻松处理 `S_4`（24 元）及更大；`certify_finite_group` 的群公理检查为 `O(|G|³)`，`verify_permutation_certificate` 还会重建一次闭包；很大群请直接用 `permutation_group` 或只对需要的子群生成证书。
+- **Lean 端内核归约边界**：每个具体段用 `by decide` 在核内做 `checkMon`、`isGroupTable`（`O(M³)`）与 `checkPermRealization`（`O(M²·n + M·n²)`）。实测 ≤12 元（`S_3`、`D_4`、`A_4`、`Z/6` 等）整份文件约 8–11 秒；`S_4`（24 元）`isGroupTable` 已超默认 heartbeats 且实测不实用。更大群需要优化 Lean 检查器（如用群表逐个右平移验证替代三重结合律枚举）或分块证书，本次未做。
+- **信任边界**：Python 提供置换生成元、`elemPerm` 列表、表与见证词；Lean 内核独立验证表证书、群公理以及 `elemPerm` 确实是表到置换复合的互异双射实现，并由 `permClosure_iff_of_cert` 给出生成闭包刻画。Python 端的 BFS/交叉核对只是构造与早筛，不是可信性来源。
+- **扩展段不是独立检查器文件**：`PERMUTATION_CHECKER_SOURCE` 定义在 `f2toy/certify.py` 中并依赖前面的通用检查器定义；`lean/PermutationCertificates.lean` 是「通用检查器原文 + 扩展 + 3 个例子」的生成文件（类似 `lean/FiniteCertificates.lean`），测试保证与 `render_permutation_examples_lean()` 逐字节一致。未改 `f2toy/_certificate_checker.py`（通用检查器内嵌回退仍由 `GENERIC_CHECKER_SOURCE` 提供；置换扩展来自 `certify.py` 自身，wheel 也可渲染）。
+- **渲染同步**：修改 `PERMUTATION_CHECKER_SOURCE` 或内置例子后须重跑 `python -m f2toy.certify --permutation --out lean/PermutationCertificates.lean` 并重跑 Lean 编译。
+
+### 6. 交给 lead 的集成事项（置换群证书）
+
+- **本次改动文件**（均在允许范围内）：`f2toy/certify.py`、`tests/test_certificates_permutation.py`（新增）、`lean/PermutationCertificates.lean`（新增生成文件）、`CERTIFICATES.md`。**未改**版本号、`CHANGELOG.md`、`lean/lakefile.toml`、`lean/F2ToyAll.lean`、`lean/GenericCertificates.lean`、`f2toy/_certificate_checker.py`、`f2toy/__init__.py`、其他测试或文档。（工作区中 `lean/FrobeniusLiftMembership.lean`、`lean/QuadraticCharacterSums.lean` 的改动来自其他队友，与本任务无关。）
+- **`lean/lakefile.toml`**（可选，由 lead 决定）：如需让 `lake build` 覆盖本文件，可加
+  ```toml
+  [[lean_lib]]
+  name = "PermutationCertificates"
+  allowNonModules = true
+  ```
+  并酌情加入 `defaultTargets`。不加也能用 `lake env lean lean/PermutationCertificates.lean` 单独检查（本机实测通过）。
+- **不要重复声明**：`lean/PermutationCertificates.lean` 已内嵌通用检查器 + 扩展；若在别的模块 `import GenericCertificates`，只追加 `render_permutation_group_lean(cert, include_checker=False)` 的证书段，不要再写一份 `PERMUTATION_CHECKER_SOURCE` / `GenericCertificates` 源码。`F2ToyAll.lean` 目前不含 `GenericCertificates`，若纳入请同时考虑是否纳入本文件。
+- **文档合并**：`README.md`、`lean/README.md`、`LEAN_MODULE_MAP.md` 可补 `lean/PermutationCertificates.lean` 与 API（`certify_permutation_group`、`permutation_group`、`render_permutation_group_lean`、`render_permutation_examples_lean`、`example_permutation_groups`、CLI `--permutation`），证书测试数更新为「`test_certificates.py` 50 + `test_certificates_generic.py` 83 + `test_certificates_permutation.py` 27」；`CHANGELOG.md`、版本号、`AXIOMS.md`/`PROOF_LEDGER.md`/`FINAL_AUDIT.md` 由 lead 统一更新（新定理只依赖 Lean 标准公理 `propext`/`Classical.choice`/`Quot.sound`，无 `sorry`/`native_decide`/新公理；未单独对置换段跑 `#print axioms`，但源码中无禁用构造，测试有静态断言）。
+- **打包**：`MANIFEST.in` 的 `recursive-include lean *.lean *.md *.toml *.json` 会自动包含新 Lean 文件；wheel 不依赖 `lean/` 文件，因为通用检查器有内嵌回退且扩展段在 `certify.py` 里。可选：在 `f2toy/__init__.py` 导出新 API 或加 console script（本次未做）。
+- **测试建议**：合入后跑 `python -m unittest discover -s tests`（应 386 tests OK / skipped=6），设 `F2TOY_RUN_LEAN=1` 且 PATH 含 Lean bin 时跑 `python -m unittest tests.test_certificates_permutation`（27 OK，约 18 秒）；单独 `lake env lean lean/PermutationCertificates.lean`（约 8.4 秒）。

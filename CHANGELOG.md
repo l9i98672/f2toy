@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.56.0 — permutation-group certificates, quadratic character sums, library cleanup
+- Added certify_permutation_group / PermutationCertificates.lean: builds finite group table and Lean certificate from permutation generators (Z/6, S3, D4 examples); 27 new tests, total 386 tests (6 Lean integration skipped by default), coverage 97%.
+- Added QuadraticCharacterSums.lean (37 theorem) and research note: square-root trichotomy, quadratic character orthogonality/shifted/Jacobi sums, Legendre specializations.
+- Further dedup FrobeniusLiftMembership (940 -> 663 lines) via imports; F2ToyAll now imports 15 core modules; LEAN_MODULE_MAP updated.
+- CI lean/tests/pages/publish; Lean declarations 487; no runtime API changes.
+
 ## 0.55.0 — generic finite certificates and primitive-root counts
 - Extended f2toy/certify.py to arbitrary finite state machines and arbitrary finite monoids/groups (full multiplication table, generators, BFS witness words); added GenericCertificates.lean (29 theorem/lemma) and tests/test_certificates_generic.py (83 tests); 5 built-in examples (3-state counter, 4-state reachable subset, truncated addition monoid, Z/6 group, S3 nonabelian group).
 - Added PrimitiveRoots.lean (23 theorem): order distribution of units in finite fields, primitive root existence and count φ(q-1), d-torsion count gcd(d,q-1), specialized to ZMod p and GaloisField p n. Added PRIMITIVE_ROOTS_RESEARCH.md.

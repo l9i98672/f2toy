@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 14 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 15 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -121,6 +121,18 @@
 - 存在本原根、本原根数为 `Nat.totient (q-1)`、d 次单位根数为 `gcd d (q-1)`；
 - 特化到 `ZMod p`（p 素数）和 `GaloisField p n`；研究记录见 [PRIMITIVE_ROOTS_RESEARCH.md](../PRIMITIVE_ROOTS_RESEARCH.md)。
 
+## `QuadraticCharacterSums.lean` — 二次特征和与平方根计数（37 个 theorem）
+
+- 奇数阶有限域上的平方根计数三分法、平方/非平方各半、二次特征和 `∑χ=0`、移位和与 Jacobi 和；
+- 特化到 `ZMod p` 的 Legendre 符号；
+- 研究记录见 [QUADRATIC_CHARACTER_RESEARCH.md](../QUADRATIC_CHARACTER_RESEARCH.md)。
+
+## `PermutationCertificates.lean` — 置换生成元有限群证书（60 个 theorem/lemma）
+
+- 从置换生成元自动构造有限群乘法表/证书；
+- 通用检查器 + 置换扩展 + 3 个内置例子（Z/6、S3、D4）；CLI `--permutation`；
+- 测试 `tests/test_certificates_permutation.py` 27 个；边界见 [CERTIFICATES.md](../CERTIFICATES.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -150,6 +162,8 @@ lake env lean <repo>/lean/FrobeniusLift.lean
 lake env lean <repo>/lean/FrobeniusLiftMembership.lean
 lake env lean <repo>/lean/GenericCertificates.lean
 lake env lean <repo>/lean/PrimitiveRoots.lean
+lake env lean <repo>/lean/QuadraticCharacterSums.lean
+lake env lean <repo>/lean/PermutationCertificates.lean
 lake env lean <repo>/lean/FiniteCertificates.lean
 lake env lean <repo>/lean/CertificateChecker.lean
 lake env lean <repo>/lean/F2ToyAll.lean
@@ -166,4 +180,4 @@ lake env lean <repo>/lean/F2ToyAll.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **390 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **487 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
