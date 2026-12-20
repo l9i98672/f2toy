@@ -46,5 +46,5 @@
 
 - 当前测试数：226（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
 - 总覆盖率：99%（`fail_under=90`）；
-- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口（NumberTheory.lean：Fermat/Euler/Wilson/Euler 判据 5 个 Mathlib 包装）的 Lean 4 + Mathlib；共 28 个 theorem；已进入独立 `lean.yml` CI（运行成功）；
+- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口（NumberTheory.lean：Fermat/Euler/Wilson/Euler 判据 5 个 Mathlib 包装）的 Lean 4 + Mathlib；共 29 个 theorem；已进入独立 `lean.yml` CI（运行成功）；
 - 本台账会随新证明更新；若新增声明没有证明或明确标为未决，不应算入“已证”。

@@ -101,4 +101,20 @@ theorem frobenius_fixed_card (d k : ℕ) [NeZero d] :
   have hg : 1 ≤ 2 ^ Nat.gcd d k := Nat.one_le_two_pow
   omega
 
+/-- The fixed points of the Frobenius `x ↦ x^2` on `F_{2^d}` are exactly
+`0` and `1` (the prime field `F_2`). -/
+theorem frobenius_fixed_eq_zero_or_one (d : ℕ) [NeZero d]
+    {x : GaloisField 2 d}
+    (h : frobeniusAlgHom (ZMod 2) (GaloisField 2 d) x = x) :
+    x = 0 ∨ x = 1 := by
+  have hx : x ^ 2 = x := by
+    simpa [FiniteField.coe_frobeniusAlgHom, ZMod.card] using h
+  have hfac : x * (x - 1) = 0 := by
+    calc
+      x * (x - 1) = x ^ 2 - x := by ring
+      _ = 0 := by rw [hx, sub_self]
+  rcases mul_eq_zero.mp hfac with h0 | h1
+  · exact Or.inl h0
+  · exact Or.inr (sub_eq_zero.mp h1)
+
 end F2Toy

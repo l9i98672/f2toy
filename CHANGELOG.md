@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46.0 — original Frobenius fixed-point theorem
+- Added frobenius_fixed_eq_zero_or_one to Frobenius.lean: the fixed points of x -> x^2 on GaloisField 2 d are exactly 0 and 1; proof from x*(x-1)=0, not a direct Mathlib wrapper.
+- Lean theorem count 29; local compile passes. No runtime/test changes.
+
 ## 0.45.0 — elementary number-theory Lean bridge
 - Added lean/NumberTheory.lean with 5 named theorems wrapping Mathlib: Fermat little theorem (ZMod and Nat.ModEq), Euler totient theorem, Wilson theorem, Euler criterion; no new axioms, local Lean 4.36.0 compile passes.
 - Added NumberTheory to Lake default targets; Lean theorem count 23 -> 28; updated README, lean/README, docs and PROOF_LEDGER. No runtime/test changes (226 tests, 99% coverage).

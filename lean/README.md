@@ -20,6 +20,7 @@
 - `frobenius_order (d) [NeZero d]`：在 Mathlib 的 `GaloisField 2 d`（即 \(\mathbb F_{2^d}\)）上，Frobenius \(x \mapsto x^2\) 的阶恰为 `d`；
 - `frobenius_iterate_apply`：第 `k` 次迭代是 \(x \mapsto x^{2^k}\)；
 - `frobenius_fixed_card (d k) [NeZero d]`：`x ↦ x^{2^k}` 的固定点数为 \(2^{\gcd(d,k)}\)。证明走“0 加上单位群的 `n`-挠元”，用 Mathlib 的循环单位群与 `IsCyclic.card_powMonoidHom_ker`。
+- `frobenius_fixed_eq_zero_or_one`：`x ↦ x^2` 的固定点恰为 0 和 1；证明直接用域中 `x * (x - 1) = 0`。
 
 ## `NumberTheory.lean` — 数论入口（5 个 theorem）
 
@@ -62,4 +63,4 @@ lake env lean <repo>/lean/NumberTheory.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 目前仍未编译 Lean：`.github/workflows/` 未改动，`actionlint` 对现有 3 个 workflow 通过（exit 0）。CI 的取舍、障碍和草案见根目录 [LEAN_NEXT_STEPS.md](../LEAN_NEXT_STEPS.md)。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数，以及 5 个经典数论定理的入口包装（共 28 个 theorem）；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数，以及 5 个经典数论定理的入口包装（共 29 个 theorem）；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
