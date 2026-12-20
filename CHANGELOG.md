@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.47.0 — square-count theorem in units of ZMod p
+- Added card_squares_units: for an odd prime p, exactly (p-1)/2 units of ZMod p are squares of units; proof via cyclic unit group image cardinality (not a direct wrapper).
+- Lean theorem count 30; local NumberTheory.lean compile exit 0. No runtime/test changes.
+
 ## 0.46.0 — original Frobenius fixed-point theorem
 - Added frobenius_fixed_eq_zero_or_one to Frobenius.lean: the fixed points of x -> x^2 on GaloisField 2 d are exactly 0 and 1; proof from x*(x-1)=0, not a direct Mathlib wrapper.
 - Lean theorem count 29; local compile passes. No runtime/test changes.

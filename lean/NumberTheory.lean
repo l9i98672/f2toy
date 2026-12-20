@@ -53,4 +53,22 @@ theorem euler_criterion (p : ℕ) [Fact p.Prime] {a : ZMod p} (ha : a ≠ 0) :
     IsSquare a ↔ a ^ (p / 2) = 1 := by
   exact ZMod.euler_criterion p ha
 
+/-- For an odd prime `p`, exactly `(p - 1) / 2` units of `ZMod p` are
+squares of units. -/
+theorem card_squares_units (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
+    Nat.card {u : (ZMod p)ˣ // ∃ v : (ZMod p)ˣ, v ^ 2 = u} = (p - 1) / 2 := by
+  classical
+  have hcard : Nat.card {u : (ZMod p)ˣ // ∃ v : (ZMod p)ˣ, v ^ 2 = u} =
+      Nat.card (powMonoidHom 2 : (ZMod p)ˣ →* (ZMod p)ˣ).range := by
+    refine Nat.card_congr (Equiv.subtypeEquivRight ?_)
+    intro u
+    simp only [MonoidHom.mem_range, powMonoidHom_apply]
+  rw [hcard, IsCyclic.card_powMonoidHom_range, Nat.card_units, Nat.card_zmod]
+  have hpodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two hp
+  have htwo : 2 ∣ p - 1 := by
+    obtain ⟨k, hk⟩ := hpodd
+    use k
+    omega
+  rw [Nat.gcd_eq_right_iff_dvd.mpr htwo]
+
 end F2Toy
