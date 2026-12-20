@@ -112,3 +112,8 @@ S\mapsto\{T(s):s\in S\}.
 \]
 
 因此，运行历史集合既可以看作“计算的代价”，也可以继续作为集合值计算的输入。这里仍然是有限 toy：它验证了这种嵌套结构可执行，并没有声称所有高阶代价层级都能判定或停机。
+
+
+## 规范语义
+
+`StepCost` 把确定性一步的集合像固定为唯一代价语义：`Cost_T(S)=T[S]`，`Cost_T(Cost_T(S))=T[T[S]]`；`TuringMachine.parallel_operator()` 正是这个语义。详见 `COST_SEMANTICS.md`。

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.63.0 — finite-tape Lean encoding and canonical step-cost semantics
+- Added lean/TuringCost.lean: finite-support tape config, tagged token encoding, encoding injectivity, encoded step and CostOperator orbit theorem; 6 theorem/lemma declarations; 499 total Lean declarations; 17 core modules.
+- Added f2toy/cost_semantics.py: StepCost canonical deterministic set-image semantics (cost of cost = T(T(S)), cost^n = T^n(S)); 4 tests; total Python tests 408 (6 skipped), coverage 97%.
+- Added COST_SEMANTICS.md and updated TURING.md/README/LEAN_MODULE_MAP; no claims about general nondeterministic or transfinite semantics.
+
 ## 0.62.0 — Lean formalization of finite CostOperator orbits and Turing-step lift
 - Added lean/SetCost.lean: exists_eventually_periodic, finset_cost_orbit_eventually_periodic, deterministicOperator and iterate/singleton run theorems (6 theorem/lemma declarations); no sorry/custom axioms.
 - Added SetCost to lakefile and F2ToyAll (16 core modules); total Lean declarations 493.

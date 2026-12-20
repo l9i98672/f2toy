@@ -357,3 +357,11 @@ CertificateChecker / FiniteCertificates ──► 仅 Mathlib，二者同名互�
 - `finset_cost_orbit_eventually_periodic`：有限集合代价算子特例；
 - `deterministicOperator` 与迭代/单元素定理：确定性一步函数提升为集合值算子，单元素轨道即机器运行；
 - 6 个 theorem/lemma；不含图灵带、通用图灵机或停机不可判定性。
+
+
+## TuringCost.lean
+
+- 有限支撑纸带 `TuringConfig`、`TuringToken` 标签编码；
+- `encodeConfig_injective`；
+- `encodeStep` / `turingCostOperator` 与 `turingCostOperator_iterate_encode`；
+- 6 个 theorem/lemma；不含停机不可判定性。

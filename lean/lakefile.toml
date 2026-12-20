@@ -20,6 +20,7 @@ defaultTargets = [
   "QuadraticCharacterSums",
   "PermutationCertificates",
   "SetCost",
+  "TuringCost",
 ]
 
 [[require]]
@@ -105,4 +106,8 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "SetCost"
+allowNonModules = true
+
+[[lean_lib]]
+name = "TuringCost"
 allowNonModules = true
