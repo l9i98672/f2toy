@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.59.0 — set-encoded Turing machine toy
+- Added f2toy/turing.py: configurations encoded as frozensets, CostOperator step, halting fixed point/cycle detection, binary increment machine, standard 3-state Busy Beaver (6 ones in 14 steps); 5 tests.
+- Added TURING.md; total tests 400 (6 Lean integration tests skipped by default), coverage 97%; no Lean changes.
+
 ## 0.58.0 — set-valued cost operator and orbit toy
 - Added f2toy/set_cost.py: CostOperator maps finite sets to finite sets, supports repeated cost-of-cost iteration, cycle/fixed-point detection and step-budgeted infinite towers; 5 tests.
 - Added SET_COST.md explaining the formal model, fixed points/cycles/infinite-chains, and boundaries (not an ATG theorem).
