@@ -44,7 +44,7 @@
 
 ## 状态
 
-- 当前测试数：276（默认跳过 1 个需要 Lean 的集成测试）（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
+- 当前测试数：359（默认跳过 4 个需要 Lean 的集成测试）（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
 - 总覆盖率：98%（`fail_under=90`）；
-- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口/固定子域/二次剩余/广义 Wilson/Frobenius 不属于 L（NumberTheory.lean, FrobeniusFixedField.lean, FrobeniusFixedFieldK.lean, QuadraticResidues.lean, WilsonGeneral.lean, WilsonTwo.lean, WilsonComposite.lean, FrobeniusNotInL.lean, FrobeniusLift.lean）的 Lean 4 + Mathlib；共 338 个 theorem/lemma 声明（含辅助与证书检查器）；已进入独立 `lean.yml` CI（运行成功）；
+- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口/固定子域/二次剩余/广义 Wilson/Frobenius 不属于 L（NumberTheory.lean, FrobeniusFixedField.lean, FrobeniusFixedFieldK.lean, QuadraticResidues.lean, WilsonGeneral.lean, WilsonTwo.lean, WilsonComposite.lean, FrobeniusNotInL.lean, FrobeniusLift.lean）的 Lean 4 + Mathlib；共 390 个 theorem/lemma 声明（含辅助与证书检查器）；已进入独立 `lean.yml` CI（运行成功）；
 - 本台账会随新证明更新；若新增声明没有证明或明确标为未决，不应算入“已证”。

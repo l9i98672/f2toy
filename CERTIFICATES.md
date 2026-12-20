@@ -10,6 +10,7 @@
 - **第二例子（非 d=6，已入库并随 Lean 文件检查）**：三维 `F₂³` 上 `rho : (x1,x2,x3) ↦ (x3,x2,x1)`（`LinearMap.reversal(3)`）与 `shift : (x1,x2,x3) ↦ (0,x1,x2)`（`LinearMap((2, 4, 0))`）生成的线性半群有 **20** 个元素（`F2ToyCertificates.ThreeDim.linearClosure_card`），仿射闭包为 `20 × 2³ = 160` 个元素（`F2ToyCertificates.ThreeDim.affineClosure_card`）。
 - **任意参数**：`build_certificate(gens)` 对任意 `d` 和任意同维线性生成元列表计算证书并交叉核对；渲染出的 Lean 段把 `d`、生成元矩阵、`generators` 列表和证书实例化到通用检查器上，由 `by decide` 内核检查。
 - **默认六维证书与旧版逐项一致**：`build_certificate()` 仍给出同样的 6 个矩阵、同样的见证词（按 `images` 排序），生成的默认段仍位于命名空间 `F2ToyCertificates`，五条定理名不变。
+- **泛化证书（新增，独立命名空间 `F2ToyGenericCertificates`）**：同一套流水线现在还能证书化两类一般有限结构——(1) **任意有限状态机**：`Fin n` 状态、任意转移表列表、起点、BFS 可达集与见证词，Lean 证明列出状态恰是可达闭包且基数正确（`checkSM_sound`、`stateFinset_card`）；(2) **任意有限幺半群/群**：完整乘法表、单位元、生成元与生成闭包，Lean 先内核检查表的幺半群/群公理，再证明列出元素恰是生成子幺半群（群表情形下由 `groupCert_is_subgroup` 得到生成子群）。新增测试 `tests/test_certificates_generic.py`（83 个），既有线性证书与 50 个证书测试保持兼容。详见下文「泛化证书」一节。
 
 没有使用 `native_decide`，没有 `sorry`/`admit`，没有新增公理。`#print axioms` 对两个例子的十条定理（`linearCertificate_check`、`linearClosure_card`、`linearClosure_iff`、`affineClosure_card`、`affineClosure_iff`，根命名空间和 `ThreeDim` 各一套）都只列出 Lean/Mathlib 的标准公理 `propext`、`Classical.choice`、`Quot.sound`。
 
@@ -20,8 +21,10 @@
 | `f2toy/certify.py` | 生成证书（BFS + 见证词）、Python 端校验、交叉核对、渲染 Lean 源码、CLI、内置问题注册表 |
 | `lean/CertificateChecker.lean` | 通用 Lean 检查器与可靠性定理（**参数化于 `d` 与 `gens`**，不含具体证书数据） |
 | `lean/FiniteCertificates.lean` | **生成文件**：检查器原文 + `six-dim` 证书段 + `three-dim` 证书段；不要手改 |
-| `f2toy/_certificate_checker.py` | `CHECKER_SOURCE`：`CertificateChecker.lean` 的内嵌回退（wheel 没有 `lean/` 时使用） |
+| `lean/GenericCertificates.lean` | **新增**：通用 Lean 检查器（有限状态机 + 有限幺半群/群；参数化于状态数/转移表/起点/乘法表/生成元，不含具体证书数据） |
+| `f2toy/_certificate_checker.py` | `CHECKER_SOURCE`：`CertificateChecker.lean` 的内嵌回退；`GENERIC_CHECKER_SOURCE`：`GenericCertificates.lean` 的内嵌回退（wheel 没有 `lean/` 时使用） |
 | `tests/test_certificates.py` | 生成、校验、失败场景、第二例子、任意生成元、渲染同步、CLI、可选 Lean 集成测试 |
+| `tests/test_certificates_generic.py` | **新增**：有限状态机与有限幺半群/群的生成、校验、失败场景、渲染、CLI `--generic`、可选 Lean 集成测试（83 个） |
 | `CERTIFICATES.md` | 本文件 |
 
 ## 证明生产式的检查器（`lean/CertificateChecker.lean`）
@@ -235,3 +238,165 @@ lake env lean C:\Users\李\Documents\deepseek-harness\default-workspace\f2toy-mo
 - `lean/lakefile.toml` 无需新增 target：`FiniteCertificates.lean` 仍包含检查器 + 两个例子段，`CertificateChecker.lean` 仍是独立检查器文件；不要在同一模块同时 `import CertificateChecker` 和 `import FiniteCertificates`（会重复声明 `F2ToyCertificates` 下的名字）。
 - 待 lead 合并文档：`README.md`、`lean/README.md`、`LEAN_MODULE_MAP.md` 中若写有“证书测试 25 个”“只支持 d=6/rho/mu”等旧描述，请更新为 50 个证书测试（其中 2 个默认跳过）与参数化范围；`CHANGELOG.md`、版本号、`AXIOMS.md` / `PROOF_LEDGER.md` / `FINAL_AUDIT.md` 由 lead 统一更新（新增 `ThreeDim` 五条定理，公理仍为 Lean 标准三公理）。
 - 可选的后续集成：在 `f2toy/__init__.py` 导出 `certify` 的公共 API，或在 `pyproject.toml` 增加 `f2toy-certify` 脚本入口，并把 `lean/` 纳入 sdist/package data（当前未做）。
+
+## 泛化证书：一般有限状态机与有限幺半群/群
+
+（新增，2026-12-20；线性/仿射管线 `CertificateChecker.lean` 与 `FiniteCertificates.lean` 未改动。）
+
+0.54.0 的证书流水线只覆盖 `F₂` 上的线性闭包与一种固定形状的仿射闭包。本次把同一套「Python 计算候选集 + 见证词 → Lean 内核 `decide` 检查 → 一般可靠性定理给结论」扩展到两类一般有限结构，放在独立的通用检查器 `lean/GenericCertificates.lean`（命名空间 `F2ToyGenericCertificates`，与 `F2ToyCertificates` 互不冲突）：
+
+### 1. 有限状态机（`Fin n` 状态、任意转移函数列表、起点、BFS 可达集 + 见证词）
+
+- **结构**：状态空间为 `Fin n`（Python 端状态编号 `0..n-1`，`n ≥ 1`）；转移是任意列表 `transitions : List (Trans n)`，其中 `Trans n := Fin n → Fin n`；转移个数任意（可为空、可重复）；起点 `start : Fin n`。转移用表给出：`transitions[g][s]` 是状态 `s` 经第 `g` 个转移到达的状态，渲染成 Lean 向量字面量 `![1, 2, 0]`。
+- **见证词**：`word : List (Fin transitions.length)`，`0 = transitions[0]`、`1 = transitions[1]`、…。约定与线性证书一致：`word = [g₁, …, gₖ]` 的**首字母最后作用**，`runWord ts s [g₁, …, gₖ] = ts[g₁](…(ts[gₖ](s))…)`。Python BFS 从 `start` 出发按下标顺序扩展：`nxt = transition[current]` 时记 `word = (index,) + words[current]`。
+- **证书**：`StateCert transitions = List (Fin n × List (Fin transitions.length))`，每条是 `(s, w)`；Python 按状态编号升序排列条目，并与“朴素不动点可达集”交叉核对（`certify_state_machine`）。
+- **检查**（`checkSM transitions start c = true`）四条，与线性 `checkLin` 同构：
+  1. `checkStateWords`：每条 `runWord transitions start w = s`；
+  2. `nodupFin (c.map Prod.fst)`：列出状态两两不同；
+  3. `checkStateStart`：`start` 被列出；
+  4. `checkStateClosed`：每个列出状态经每个转移后的状态仍在列表里。
+- **Lean 结论**（均在 `namespace F2ToyGenericCertificates` 下、对参数 `n, transitions, start, c` 一般成立）：
+  - `inductive Reach transitions start : Fin n → Prop`：`| start`（起点可达）与 `| step`（对转移封闭）生成的归纳可达谓词；
+  - `checkSM_sound`：`checkSM transitions start c = true → (∀ s : Fin n, Reach transitions start s ↔ s ∈ c.map Prod.fst) ∧ (c.map Prod.fst).Nodup`；
+  - `stateFinset c = (c.map Prod.fst).toFinset`；`stateFinset_card`：`(stateFinset c).card = c.length`；
+  - 生成的证书段包含：`stateCertificate_check : checkSM transitions startState stateCertificate = true := by decide`、`reachableStates_card : (stateFinset stateCertificate).card = <k>`、`reachableStates_iff (s : Fin N)`。
+- **边界**：只证书化「从 `start` 出发的可达状态集合及其基数」。不涉及接受状态/正则语言、最小化、概率或加权转移等。空转移列表时可达集只有起点，此时 `state_count` 必须显式给出。状态数、转移个数由具体问题定，内核 `decide` 成本随 `n` 与转移表总大小增长。
+
+### 2. 有限幺半群与有限群（乘法表、单位元、生成元、词、闭包）
+
+- **结构**：元素为 `Fin m`（Python 端 `0..m-1`，`m ≥ 1`）；乘法表 `mul : MulTable m = Fin m → Fin m → Fin m`（渲染为 Lean 矩阵字面量 `!![0, 1, 2; 1, 2, 2; 2, 2, 2]`）；单位元 `one : Fin m`；生成元列表 `gens : List (Fin m)`（可为空）。
+- **见证词**：`word = [g₁, …, gₖ]` 求值为 `gen[g₁] * (… * (gen[gₖ] * one))`（首字母最后作用，与线性证书一致）。
+- **证书**：`MonCert gens = List (Fin m × List (Fin gens.length))`；`checkMon mul one c = true` 的四个条件：`checkMonWords`（词求值等于元素）、`nodupFin`（互异）、`checkMonOne`（单位元在列）、`checkMonClosed`（对每个生成元左乘封闭）。
+- **表闭包结论（不假设结合律/单位元也成立）**：`inductive MonClosure mul one gens : Fin m → Prop`；`checkMon_sound` 证明 `∀ x, MonClosure mul one gens x ↔ x ∈ c.map Prod.fst` 且列表无重复；`monFinset_card` 给出 `(monFinset c).card = c.length`。
+- **表公理检查（内核 `decide`）**：
+  - `isMonoidTable mul one = assocCheck mul && leftIdCheck mul one && rightIdCheck mul one`；
+  - `isGroupTable mul one = isMonoidTable mul one && invCheck mul one`（每个元素存在双边逆）；
+  - `isMonoidTable_sound`、`isGroupTable_sound` 把布尔检查转成结合律、左/右单位元与双边逆；`isMonoidTable_of_isGroupTable`。
+- **幺半群/群证书段**：
+  - `monoidCertificate_check`、`mulTable_monoid_check`；`kind="group"` 时另有 `mulTable_group_check : isGroupTable mulTable one = true := by decide`；
+  - `generatedClosure_card`、`generatedClosure_iff`（`MonClosure ... x ↔ x ∈ monFinset monoidCertificate`）；
+  - `generatedSubmonoid_mul_mem`：列出集合对乘法封闭（幺半群与群都有）；
+  - `kind="group"` 时另有 `generatedSubgroup_inv_mem`：每个列出元素在列表内有双边逆，来自 `groupCert_is_subgroup`（列出集合对乘法与双边逆封闭）。因此群表情形下列出集合**恰是生成子群**：它是包含生成元的子群，而任何包含生成元的子群都包含生成子幺半群（后者正是 `monFinset` 的成员刻画）。证明只用表的群公理：乘法封闭由 `evalMul_append` 得到，逆封闭用有限集上左乘映射的单射性 + 基数相等 + 左消去。
+- **Python API**：`certify_finite_monoid(mul_table, generators, *, identity=0, generator_names=None, namespace=..., expected_size=None)`（校验结合律 + 左/右单位元，`kind="monoid"`）；`certify_finite_group(...)`（再校验每个元素有双边逆，`kind="group"`）。两者先归一化/校验表与生成元，BFS 后与朴素闭包不动点交叉核对，再调用 `verify_finite_monoid_certificate`；后者按证书的 `kind` 重查表公理，并核对四个证书条件。`cyclic_group_table(order)` 生成 `Z/order` 的加法表。
+- **边界**：只处理由完整乘法表给出的有限幺半群/群；Python 端公理检查 `O(m³)`（结合律）与 `O(m²)`（单位元、逆），Lean 端 `decide` 在内核里做同样的有界检查。不提供从群表示/置换/矩阵自动生成乘法表，不证书化同态、商、轨道、Sylow 定理等进一步结论；群证书的“子群”结论依赖 `mulTable_group_check` 通过内核检查。
+
+### 3. 新增 Python API 与用法
+
+```python
+from f2toy.certify import (
+    certify_state_machine, verify_state_machine_certificate,
+    render_state_machine_lean,
+    certify_finite_group, certify_finite_monoid,
+    verify_finite_monoid_certificate, render_finite_monoid_lean,
+    render_generic_examples_lean, cyclic_group_table,
+)
+
+# 1) 有限状态机：3 个状态；advance 是 3-循环，reset 全部回到 0
+machine = certify_state_machine(
+    ((1, 2, 0), (0, 0, 0)), 0,
+    transition_names=("advance", "reset"),
+    namespace="F2ToyGenericCertificates.ThreeStateCounter",
+)
+# machine.entries == ((0, ()), (1, (0,)), (2, (0, 0)))
+verify_state_machine_certificate(machine)
+source = render_state_machine_lean(machine)   # 自包含 Lean：检查器 + 证书段
+
+# 2) 有不可达状态的四状态机：可达集只有 {0, 1, 2}（状态 3 是固定陷阱）
+trap = certify_state_machine(
+    ((1, 2, 0, 3), (0, 0, 0, 3)), 0, expected_reachable_size=3
+)
+
+# 3) 空转移列表：状态数必须显式给出，可达集只有起点
+empty = certify_state_machine([], 2, state_count=5)   # entries == ((2, ()),)
+
+# 4) 有限群：Z/6 加法表（元素 0..5），生成元 2 和 3，闭包大小 6
+group = certify_finite_group(cyclic_group_table(6), (2, 3), identity=0)
+verify_finite_monoid_certificate(group)
+source = render_finite_monoid_lean(group)
+# Z/4 中由 2 生成的子群：entries == ((0, ()), (2, (0,))) ，大小 2
+sub = certify_finite_group(cyclic_group_table(4), (2,), identity=0)
+
+# 5) 一般有限幺半群：{0,1,2} 上 a*b = min(a+b, 2)，单位元 0，生成元 1
+monoid = certify_finite_monoid(((0, 1, 2), (1, 2, 2), (2, 2, 2)), (1,))
+# kind == "monoid"，entries == ((0, ()), (1, (0,)), (2, (0, 0)))
+```
+
+- `StateMachineCertificate` 字段：`state_count`、`transitions`（转移表元组）、`start`、`entries`、`transition_names`、`namespace`；属性 `elements`、`words`。`transition_names` 省略时默认 `t0, t1, ...`（需为合法 Lean 标识符且互异）。
+- `FiniteMonoidCertificate` 字段：`mul_table`、`identity`、`generators`、`entries`、`generator_names`、`namespace`、`kind`（`"monoid"` / `"group"`）；属性 `elements`、`words`、`size`。`generator_names` 省略时默认 `g0, g1, ...`。
+- 校验函数 `verify_state_machine_certificate(cert, transitions=None, start=None)`、`verify_finite_monoid_certificate(cert, mul_table=None, identity=None, generators=None)` 都支持用显式数据覆盖证书内保存的结构；失败一律抛 `CertificateError`。
+- 渲染函数 `render_state_machine_lean(cert=None, *, include_checker=True)`（默认渲染第一个内置 FSM 例子）、`render_finite_monoid_lean(cert=None, *, include_checker=True)`（默认渲染第一个内置幺半群例子）、`render_generic_examples_lean(*, include_checker=True)`（通用检查器 + 全部 5 个内置例子）。检查器优先读 `lean/GenericCertificates.lean`，源码树缺失时回退到 `f2toy/_certificate_checker.py` 的 `GENERIC_CHECKER_SOURCE`（测试保证二者逐字符一致）。
+- 别名：`build_state_machine_certificate = certify_state_machine`、`build_finite_monoid_certificate = certify_finite_monoid`、`build_finite_group_certificate = certify_finite_group`。这些 API 只从 `f2toy.certify` 导出（未改 `f2toy/__init__.py`）。
+
+### 4. 内置泛化例子（`--generic` / `render_generic_examples_lean()`）
+
+| 命名空间（`F2ToyGenericCertificates.Examples.` 下） | 类型 | 结构 | 生成元/转移 | 证书大小 |
+|---|---|---|---|---|
+| `ThreeStateCounter` | FSM | `n=3, start=0` | `advance = ![1,2,0]`, `reset = ![0,0,0]` | 3（全部可达） |
+| `ThreeOfFourStates` | FSM | `n=4, start=0` | `advance = ![1,2,0,3]`, `reset = ![0,0,0,3]` | 3（状态 3 不可达，被排除） |
+| `TruncatedAddition` | 幺半群 `kind="monoid"` | `m=3`，`a*b = min(a+b, 2)`，`one=0` | `succ = 1` | 3（非群） |
+| `CyclicSix` | 群 `kind="group"` | `m=6`，`Z/6` 加法表，`one=0` | `two = 2`, `three = 3` | 6（全部） |
+| `SymmetricThree` | 群 `kind="group"` | `m=6`，`S₃` 乘法表（非交换），`one=0` | `swap = 1`（换位 (1 2)），`cycle = 3`（3-循环 (0 1 2)） | 6（全部） |
+
+`example_state_machines()` 与 `example_finite_monoids()` 每次调用都会重新构建、交叉核对并验证这些证书；`render_generic_examples_lean()` 输出通用检查器原文 + 5 个证书段（确定性，无时间戳）。
+
+### 5. 命令行与重新生成 / 检查
+
+```powershell
+# 泛化例子（检查器 + 5 个证书段）整份输出到 stdout
+python -m f2toy.certify --generic
+
+# 写入临时文件并用 mathlib4 的 lake 检查
+python -m f2toy.certify --generic --out $env:TEMP\GenericExamples.lean
+cd C:\Users\李\Documents\deepseek-harness\default-workspace\lean\mathlib4
+lake env lean $env:TEMP\GenericExamples.lean
+
+# 单独检查通用检查器本身
+lake env lean C:\Users\李\Documents\deepseek-harness\default-workspace\f2toy-model\lean\GenericCertificates.lean
+```
+
+- `--generic` 与 `--problem` 互斥（同时给出会报 argparse 错误）；`--generic --certificate-only` 只输出 5 个证书段（不含检查器定义）；`--out` 对两者都可用。不带 `--generic` 时 CLI 行为与 0.54.0 完全一致（默认仍是两个线性/仿射问题）。
+- 任意自定义 FSM/群/幺半群证书通过 Python API 的 `certify_*` + `render_*_lean` 生成自包含 Lean 文件（检查器 + 证书段）；把多个证书段追加到同一文件时请传互不相同的 `namespace`，且检查器只放一份（`include_checker=False`）。
+
+### 6. 测试与 Lean 实测证据（2026-12-20）
+
+- `lake env lean lean/GenericCertificates.lean` → 退出码 0（约 7.5 秒，无输出）。检查器定义与可靠性定理全部通过内核。
+- `python -m f2toy.certify --generic` 生成到临时文件后 `lake env lean` → 退出码 0（约 7.9 秒；同一文件内核检查通用检查器 + 2 个 FSM 段 + 3 个群/幺半群段，约 5×6 条定理）。
+- 额外临时内核实测（未入库，由 API 生成后 `lake env lean`）：
+  - 边界组合文件（空转移列表 `n=5, start=2`；4 状态双翻转机；`Z/4` 生成元 `1`；`Z/4` 生成元 `2` 的 2 元子群；`Z/3` 空生成元列表）→ 退出码 0（约 11 秒）；
+  - 8 元非交换群 `D₄`（生成元 `r, s`，`kind="group"`）→ 退出码 0（约 12.5 秒），说明乘法表/公理检查可处理比内置 6 元例子更大的群。
+- `#print axioms`（临时副本，对通用检查器 7 条定理 + 5 个内置例子段的 15 条定理，共 22 条）：只出现 `propext`、`Classical.choice`、`Quot.sound`（部分 `*_check` 定理只有 `propext` 或 `[propext, Quot.sound]`）；**没有** `sorryAx`、没有 `Lean.ofReduceBool`（`native_decide`），无新公理。
+- `python -m unittest tests.test_certificates`：**50 tests, OK (skipped=2)**（旧测试全通过；默认跳过 2 个 Lean 集成测试）。
+- `python -m unittest tests.test_certificates_generic`：**83 tests, OK (skipped=2)**（约 0.6 秒）；设 `F2TOY_RUN_LEAN=1` 后 **83 tests, OK**（约 23.4 秒，两个 Lean 集成测试分别内核检查 `render_generic_examples_lean()` 与「自定义 4 状态机 + 自定义 `Z/4` 子群」组合文件）。
+- `python -m unittest discover -s tests`：**359 tests, OK (skipped=4)**（约 4.0 秒；276 个既有测试 + 83 个新增测试）；设 `F2TOY_RUN_LEAN=1` 后 **359 tests, OK**（约 54 秒，4 个 Lean 集成测试全跑）。
+- `python -m ruff check f2toy/certify.py f2toy/_certificate_checker.py tests/test_certificates_generic.py tests/test_certificates.py` → `All checks passed!`；`python -m mypy f2toy/certify.py f2toy/_certificate_checker.py` → `Success: no issues found in 2 source files`。
+- 新增测试覆盖：
+  - FSM：3 状态计数器、4 状态含不可达陷阱、双翻转 4 状态全可达、重复生成元、非 0 起点、空转移列表（含 `state_count` 必填/起点越界）、`expected_reachable_size`、转移名/命名空间校验、各类非法输入（状态数/长度/越界/非整数/非序列/起点）；校验失败场景（空、错词、越界/负/布尔/非序列下标、重复状态、缺起点、不封闭、越界状态、错误显式转移/起点/状态数）；
+  - FSM 渲染：内容与定理、`include_checker=False`、不可达状态不渲染、自定义名字/命名空间、缺省转移名、坏命名空间、内嵌回退、检查器无禁用构造且关键定理齐全、线性检查器与 `CertificateChecker.lean` 未受影响；
+  - 有限幺半群/群：`Z/6` 双生成元、`Z/4` 真子群、`S₃` 非交换与生成、截断加法（幺半群非群）、空生成元列表、`expected_size`；非结合表、左右单位元失败、表形状/元素/单位元/生成元/名字/命名空间非法；校验失败场景（空、错词、坏下标、非序列、重复、缺单位元、不封闭、越界元素、错误覆盖数据、伪造 `kind="group"` 的非群表/非结合表、手写无名字证书）；渲染内容（monoid 无群公理定理、group 含群公理与子群定理、`include_checker=False`、坏证书/坏 `kind`/坏名字、内嵌回退）；
+  - 内置例子、`render_generic_examples_lean()`、CLI `--generic`（stdout、`--certificate-only`、`--out`、与 `--problem` 互斥）、默认 CLI 仍是线性管线、可选 Lean 集成。
+
+### 7. 信任边界与边界说明
+
+- **信任边界不变**：Python 只提供候选列表 + 见证词 + 具体转移表/乘法表/起点/单位元/生成元；数学结论由 Lean 一般定理（`checkSM_sound`、`checkMon_sound`、`stateFinset_card`、`monFinset_card`、`isMonoidTable_sound`、`isGroupTable_sound`、`groupCert_is_subgroup`）与具体 `by decide` 检查共同给出。若列表/词/表/公理任何一项不对，`decide` 失败或类型检查不通过。
+- **证书仍是 Lean 源码字面量**，不是外部 JSON；没有单独的校验可执行文件。
+- **内核归约规模边界**：`by decide` 在内核里完整归约词求值、重复性、封闭性检查（FSM 为 `O(|c|·k)` 次转移查找，乘法表证书另加 `O(m³)` 结合律检查）；状态/元素很多、转移表很大或群表很大时会明显变慢甚至不实用（实测 6 元 S₃ 全文件约 7.9 秒、8 元 D₄ 约 12.5 秒）。
+- **FSM 的 `Fin n` 状态必须连续编号 `0..n-1`**；不接受稀疏或符号状态名（可在 Python 端自行编号，证书里是 `Fin n` 数字）。**有限群/幺半群必须给出完整乘法表**，没有从置换/矩阵/生成元关系自动建表的功能。
+- **只证明闭包与基数（以及群公理/子群封闭性）**：不证书化 FSM 的语言等价性/最小化、群同构分类、同态、群作用、Sylow 等进一步性质；这些可在现有证书之上另建 Lean 定理。
+- **空结构约定**：FSM 至少 1 个状态（`state_count ≥ 1`）；空转移列表只可达起点。幺半群/群表至少 1 个元素；空生成元列表只生成单位元。
+- **既有线性管线零改动**：`f2toy.finite`、`CertificateChecker.lean`、`FiniteCertificates.lean`、`tests/test_certificates.py` 均未改；`build_certificate`、`verify_certificate`、`render_lean`、`render_examples_lean` 与默认 CLI 行为不变。本文档前文中“只处理 F₂ 线性映射”等旧边界描述只适用于线性/仿射管线，泛化管线见本节。
+- **内嵌副本同步**：`f2toy/_certificate_checker.py` 里 `GENERIC_CHECKER_SOURCE = repr(lean/GenericCertificates.lean 原文)`；`tests/test_certificates_generic.py` 断言二者文本一致。若后续修改 `lean/GenericCertificates.lean`，需同步重写该常量（例如重新生成文件末尾的 `GENERIC_CHECKER_SOURCE` 赋值）。
+
+### 8. 交给 lead 的集成事项（泛化证书）
+
+- **本次改动文件**（都在任务允许范围内）：`f2toy/certify.py`、`f2toy/_certificate_checker.py`、`lean/GenericCertificates.lean`（新增）、`tests/test_certificates_generic.py`（新增）、`CERTIFICATES.md`。**未改**版本号、`CHANGELOG.md`、`lean/lakefile.toml`、`lean/F2ToyAll.lean`、`README.md`、`lean/README.md`、`LEAN_MODULE_MAP.md`、`f2toy/__init__.py`、`lean/CertificateChecker.lean`、`lean/FiniteCertificates.lean`、`tests/test_certificates.py`。
+- **`lean/lakefile.toml`**：需要 lead 加 target（`GenericCertificates.lean` 目前不在任何 target 里，直接 `lake build` 不会编译它，但 `lake env lean <path>` 可单独检查）：
+  ```toml
+  [[lean_lib]]
+  name = "GenericCertificates"
+  allowNonModules = true
+  ```
+  并酌情把 `"GenericCertificates"` 加进 `defaultTargets`；若希望统一入口同时导入，可在 `lean/F2ToyAll.lean` 加 `import GenericCertificates`（该文件当前只 import 12 个核心模块，不含 `CertificateChecker`/`FiniteCertificates`，由 lead 决定是否纳入）。
+- **不要在同一模块同时 `import GenericCertificates` 和把 `render_generic_examples_lean()` 整份（含内嵌检查器）写入同一文件**，否则会重复声明 `F2ToyGenericCertificates` 下的名字。两种用法二选一：(a) 生成文件自包含、单独 `lake env lean`；(b) 文件里只写一份检查器或 `import GenericCertificates`，再追加 `render_*_lean(cert, include_checker=False)` 的证书段（各段 `namespace` 必须互不相同）。
+- **文档合并**：`README.md`、`lean/README.md`、`LEAN_MODULE_MAP.md` 需要补 `GenericCertificates.lean` 条目与新 API（`certify_state_machine`、`certify_finite_monoid`、`certify_finite_group`、`render_generic_examples_lean`、CLI `--generic`），并把证书测试描述更新为「`tests/test_certificates.py` 50 个 + `tests/test_certificates_generic.py` 83 个」；`CHANGELOG.md`、版本号（如 0.54.0 → 0.55.0）、`AXIOMS.md`/`PROOF_LEDGER.md`/`FINAL_AUDIT.md` 由 lead 统一更新（新定理仍只依赖 Lean 标准三公理，无 `sorry`/`native_decide`/新公理）。
+- **打包**：`MANIFEST.in` 已有 `recursive-include lean *.lean *.md *.toml *.json`，新 Lean 文件会自动进 sdist；wheel 不含 `lean/`，由 `GENERIC_CHECKER_SOURCE` 内嵌回退覆盖。可在 `f2toy/__init__.py` 导出新 API、或加 console script（当前未做，非必需）。
+- **测试建议**：合入后跑 `python -m unittest discover -s tests`（默认应 359 tests OK / skipped=4，若其他分支新增测试数会更多）；设 `F2TOY_RUN_LEAN=1` 且 `lake` 在 PATH 时跑全量 Lean 集成（约 1 分钟）；另外单独 `lake env lean lean/GenericCertificates.lean`。

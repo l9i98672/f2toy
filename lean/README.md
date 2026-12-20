@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 12 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 14 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -107,6 +107,20 @@
 - `FiniteCertificates.lean` 是生成出的检查器 + 两个证书段（6 维与 3 维）；
 - 用法、边界和失败模式见 [CERTIFICATES.md](../CERTIFICATES.md)。
 
+## `GenericCertificates.lean` — 通用有限证书（29 个 theorem/lemma）
+
+- 任意有限状态机（Fin n 状态、任意转移函数、起点）的可达集与见证词证书；
+- 任意有限幺半群/群的乘法表、生成元、词、闭包、群公理/子群封闭性证书；
+- 内置 ThreeStateCounter、ThreeOfFourStates、TruncatedAddition、CyclicSix、SymmetricThree；
+- 对应 Python API `f2toy.certify` 的 `certify_state_machine` / `certify_finite_monoid` / `certify_finite_group`，CLI `python -m f2toy.certify --generic`；
+- 用法/边界见 [CERTIFICATES.md](../CERTIFICATES.md)。
+
+## `PrimitiveRoots.lean` — 本原根计数与单位群阶分布（23 个 theorem）
+
+- 对任意有限域，证明单位群中阶恰为 d 的元素数为 `Nat.totient d`（d | q-1），否则为 0；
+- 存在本原根、本原根数为 `Nat.totient (q-1)`、d 次单位根数为 `gcd d (q-1)`；
+- 特化到 `ZMod p`（p 素数）和 `GaloisField p n`；研究记录见 [PRIMITIVE_ROOTS_RESEARCH.md](../PRIMITIVE_ROOTS_RESEARCH.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -134,6 +148,8 @@ lake env lean <repo>/lean/WilsonComposite.lean
 lake env lean <repo>/lean/FrobeniusFixedFieldK.lean
 lake env lean <repo>/lean/FrobeniusLift.lean
 lake env lean <repo>/lean/FrobeniusLiftMembership.lean
+lake env lean <repo>/lean/GenericCertificates.lean
+lake env lean <repo>/lean/PrimitiveRoots.lean
 lake env lean <repo>/lean/FiniteCertificates.lean
 lake env lean <repo>/lean/CertificateChecker.lean
 lake env lean <repo>/lean/F2ToyAll.lean
@@ -150,4 +166,4 @@ lake env lean <repo>/lean/F2ToyAll.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **338 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **390 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

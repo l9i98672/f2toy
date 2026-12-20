@@ -28,6 +28,27 @@ monoid, and that the certified affine closure is exactly ``L x F_2^d`` of size
 This module only uses the public ``f2toy.finite`` API to build the certificate
 and cross-checks it against ``generated_linear_monoid``, ``affine_monoid`` and
 ``generated_affine_monoid``.
+
+On top of the ``F₂``-linear pipeline the module provides kernel-checked
+certificates for two further finite structures (checked by the independent
+generic checker in ``lean/GenericCertificates.lean``):
+
+* **finite state machines** (:func:`certify_state_machine`): ``n`` states
+  ``Fin n``, an arbitrary list of transition functions, a start state, and the
+  breadth-first reachable set with a witness word for every reachable state.
+  Lean proves that the listed states are exactly the reachable closure and
+  counts them (``checkSM_sound``, ``stateFinset_card``);
+* **finite monoids and groups by multiplication table**
+  (:func:`certify_finite_monoid`, :func:`certify_finite_group`): a table on
+  ``Fin m``, an identity, generators, and the generated submonoid with witness
+  words.  Lean checks the monoid/group axioms of the table and proves that the
+  listed elements are exactly the generated submonoid; for group tables the
+  listed set is shown to be closed under multiplication and inverses, i.e. it is
+  the generated subgroup.
+
+All four certificate families are checked by the Lean kernel with plain
+``decide``/``rfl``; no ``native_decide``, ``sorry``, ``admit`` or new axioms are
+used.  Existing linear certificates are untouched.
 """
 
 from __future__ import annotations
@@ -40,7 +61,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
-from ._certificate_checker import CHECKER_SOURCE
+from ._certificate_checker import CHECKER_SOURCE, GENERIC_CHECKER_SOURCE
 from .finite import (
     AffineMap,
     LinearMap,
@@ -66,9 +87,14 @@ THREE_DIM_AFFINE_SIZE = 160
 THREE_DIM_NAMESPACE = "F2ToyCertificates.ThreeDim"
 
 LEAN_CHECKER_PATH = Path(__file__).resolve().parents[1] / "lean" / "CertificateChecker.lean"
+GENERIC_CHECKER_PATH = (
+    Path(__file__).resolve().parents[1] / "lean" / "GenericCertificates.lean"
+)
 
 _LEAN_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_']*\Z")
 _DEFAULT_NAMESPACE = "F2ToyCertificates"
+DEFAULT_STATE_MACHINE_NAMESPACE = "F2ToyGenericCertificates.StateMachineExample"
+DEFAULT_MONOID_NAMESPACE = "F2ToyGenericCertificates.MonoidExample"
 
 
 class CertificateError(ValueError):
@@ -613,6 +639,998 @@ def render_examples_lean(
     return "\n".join(parts)
 
 
+# ---------------------------------------------------------------------------
+# Generic certificates: finite state machines and finite monoids / groups
+# ---------------------------------------------------------------------------
+
+
+def _is_int(value: object) -> bool:
+    """True for genuine integers (``bool`` is rejected)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validate_lean_names(
+    names: Sequence[str], count: int, label: str
+) -> tuple[str, ...]:
+    """Validated Lean identifiers for named transitions or generators."""
+    if isinstance(names, (str, bytes)):
+        raise CertificateError(f"{label} must be a sequence of identifiers")
+    names = tuple(names)
+    if len(names) != count:
+        raise CertificateError(f"got {len(names)} {label} for {count} items")
+    for name in names:
+        if not isinstance(name, str) or not _LEAN_IDENTIFIER.match(name):
+            raise CertificateError(
+                f"each of {label} must be a plain Lean identifier, got {name!r}"
+            )
+    if len(set(names)) != len(names):
+        raise CertificateError(f"{label} must be distinct")
+    return names
+
+
+# -- finite state machines -------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StateMachineCertificate:
+    """A reachable-state certificate for a finite state machine.
+
+    The machine has states ``0, ..., state_count - 1`` (Lean: ``Fin state_count``).
+    ``transitions`` is a list of total transition tables: ``transitions[g][s]`` is
+    the state reached from ``s`` by the ``g``-th transition.  ``start`` is the
+    initial state and ``entries`` lists every reachable state together with a
+    witness word of transition indices.
+
+    A word ``(g1, g2, ..., gk)`` is read like the linear certificates: the first
+    index is the last transition applied,
+    ``runWord [g1, ..., gk](start) = t[g1](... (t[gk](start)) ...)``.
+
+    ``transition_names`` are the Lean names of the transition functions (default
+    ``t0``, ``t1``, ...); ``namespace`` is the Lean namespace used when rendered.
+    """
+
+    state_count: int
+    transitions: tuple[tuple[int, ...], ...]
+    start: int
+    entries: tuple[tuple[int, tuple[int, ...]], ...]
+    transition_names: tuple[str, ...] | None = None
+    namespace: str = DEFAULT_STATE_MACHINE_NAMESPACE
+
+    @property
+    def elements(self) -> tuple[int, ...]:
+        """The listed states, in certificate order."""
+        return tuple(state for state, _ in self.entries)
+
+    @property
+    def words(self) -> tuple[tuple[int, ...], ...]:
+        """The witness words, in certificate order."""
+        return tuple(word for _, word in self.entries)
+
+
+def _normalize_state_machine(
+    transitions: Sequence[Sequence[int]],
+    start: int,
+    state_count: int | None,
+) -> tuple[int, tuple[tuple[int, ...], ...], int]:
+    """Validate a machine description and return ``(n, transition tables, start)``."""
+    if state_count is not None and (not _is_int(state_count) or state_count < 1):
+        raise CertificateError(
+            f"state_count must be a positive integer, got {state_count!r}"
+        )
+    rows: list[tuple[int, ...]] = []
+    for index, transition in enumerate(transitions):
+        if isinstance(transition, (str, bytes)):
+            raise CertificateError(
+                f"transition {index} must be a sequence of states, got {transition!r}"
+            )
+        try:
+            row = tuple(transition)
+        except TypeError:
+            raise CertificateError(
+                f"transition {index} must be a sequence of states, got {transition!r}"
+            ) from None
+        for position, value in enumerate(row):
+            if not _is_int(value):
+                raise CertificateError(
+                    f"transition {index} entry {position} must be an integer state, "
+                    f"got {value!r}"
+                )
+        rows.append(row)
+    if rows:
+        n = len(rows[0]) if state_count is None else state_count
+    else:
+        if state_count is None:
+            raise CertificateError(
+                "state_count is required when the transition list is empty"
+            )
+        n = state_count
+    if n < 1:
+        raise CertificateError(f"state_count must be a positive integer, got {n!r}")
+    for index, row in enumerate(rows):
+        if len(row) != n:
+            raise CertificateError(f"transition {index} has {len(row)} entries, expected {n}")
+        for position, value in enumerate(row):
+            if not 0 <= value < n:
+                raise CertificateError(
+                    f"transition {index} entry {position}={value} is outside 0..{n - 1}"
+                )
+    if not _is_int(start) or not 0 <= start < n:
+        raise CertificateError(f"start must be a state in 0..{n - 1}, got {start!r}")
+    return n, tuple(rows), start
+
+
+def _naive_reachable_states(
+    transitions: tuple[tuple[int, ...], ...], start: int
+) -> set[int]:
+    """Reachability by iterating the one-step image to a fixed point."""
+    reachable = {start}
+    while True:
+        grown = reachable | {
+            row[state] for row in transitions for state in reachable
+        }
+        if grown == reachable:
+            return reachable
+        reachable = grown
+
+
+def _state_machine_names(certificate: StateMachineCertificate) -> tuple[str, ...]:
+    """Validated Lean names for the transitions of a certificate."""
+    names = certificate.transition_names
+    if names is None:
+        names = tuple(f"t{index}" for index in range(len(certificate.transitions)))
+    return _validate_lean_names(names, len(certificate.transitions), "transition names")
+
+
+def certify_state_machine(
+    transitions: Sequence[Sequence[int]],
+    start: int,
+    *,
+    state_count: int | None = None,
+    transition_names: Sequence[str] | None = None,
+    namespace: str = DEFAULT_STATE_MACHINE_NAMESPACE,
+    expected_reachable_size: int | None = None,
+) -> StateMachineCertificate:
+    """Breadth-first reachability closure of a finite state machine, with words.
+
+    ``transitions`` is a list of total transition tables on the states
+    ``0, ..., state_count - 1``; each table has length ``state_count`` and entry
+    ``s`` is the image of state ``s``.  ``state_count`` is inferred from the
+    tables when omitted and must be given for the empty transition list (one
+    reachable state, the start state).  The BFS result is cross-checked against
+    a naive fixed-point iteration, the certificate is verified, and an optional
+    ``expected_reachable_size`` is enforced.
+    """
+    if expected_reachable_size is not None and (
+        not _is_int(expected_reachable_size) or expected_reachable_size < 1
+    ):
+        raise CertificateError(
+            f"expected_reachable_size must be a positive integer, "
+            f"got {expected_reachable_size!r}"
+        )
+    n, rows, start_state = _normalize_state_machine(transitions, start, state_count)
+    names = _validate_lean_names(
+        tuple(f"t{index}" for index in range(len(rows)))
+        if transition_names is None
+        else transition_names,
+        len(rows),
+        "transition names",
+    )
+
+    words: dict[int, tuple[int, ...]] = {start_state: ()}
+    queue: deque[int] = deque([start_state])
+    while queue:
+        current = queue.popleft()
+        for index, row in enumerate(rows):
+            nxt = row[current]
+            if nxt not in words:
+                words[nxt] = (index,) + words[current]
+                queue.append(nxt)
+
+    if set(words) != _naive_reachable_states(rows, start_state):
+        raise CertificateError(
+            "word-tracked BFS does not agree with the reachability fixed point"
+        )
+    if expected_reachable_size is not None and len(words) != expected_reachable_size:
+        raise CertificateError(
+            f"expected {expected_reachable_size} reachable states, got {len(words)}"
+        )
+
+    certificate = StateMachineCertificate(
+        state_count=n,
+        transitions=rows,
+        start=start_state,
+        entries=tuple((state, words[state]) for state in sorted(words)),
+        transition_names=names,
+        namespace=namespace,
+    )
+    verify_state_machine_certificate(certificate)
+    _validate_namespace(certificate.namespace)
+    return certificate
+
+
+#: Alias matching the ``build_certificate`` naming of the linear pipeline.
+build_state_machine_certificate = certify_state_machine
+
+
+def verify_state_machine_certificate(
+    certificate: StateMachineCertificate,
+    transitions: Sequence[Sequence[int]] | None = None,
+    start: int | None = None,
+) -> None:
+    """Check a finite state machine certificate, raising :class:`CertificateError`.
+
+    The four conditions mirror ``checkSM`` in ``lean/GenericCertificates.lean``:
+
+    1. every entry's word runs from the start state to its listed state;
+    2. all listed states are distinct;
+    3. the start state is listed;
+    4. the list is closed under every transition.
+
+    Together with the words these imply that the listed set is exactly the
+    reachable set.  ``transitions`` and ``start`` default to the values stored in
+    the certificate; explicit values override them.
+    """
+    entries = certificate.entries
+    if not entries:
+        raise CertificateError("certificate is empty")
+    if transitions is None:
+        n, rows, start_state = _normalize_state_machine(
+            certificate.transitions,
+            certificate.start if start is None else start,
+            certificate.state_count,
+        )
+    else:
+        override = tuple(transitions)
+        n, rows, start_state = _normalize_state_machine(
+            override,
+            certificate.start if start is None else start,
+            certificate.state_count if not override else None,
+        )
+    for position, (state, word) in enumerate(entries):
+        if not _is_int(state) or not 0 <= state < n:
+            raise CertificateError(
+                f"entry {position} has state {state!r} outside 0..{n - 1}"
+            )
+        if not isinstance(word, (tuple, list)):
+            raise CertificateError(
+                f"entry {position}: word must be a sequence of transition indices"
+            )
+        word = tuple(word)
+        current = start_state
+        for index in reversed(word):
+            if not _is_int(index):
+                raise CertificateError(
+                    f"word {word!r} must contain integer transition indices"
+                )
+            if not 0 <= index < len(rows):
+                raise CertificateError(
+                    f"word {word!r} uses unknown transition index {index}"
+                )
+            current = rows[index][current]
+        if current != state:
+            raise CertificateError(
+                f"entry {position}: word {word!r} ends at state {current}, not {state}"
+            )
+    states = certificate.elements
+    for position, state in enumerate(states):
+        for earlier in range(position):
+            if states[earlier] == state:
+                raise CertificateError(
+                    f"entries {earlier} and {position} duplicate the same state"
+                )
+    if start_state not in states:
+        raise CertificateError("start state is not listed in the certificate")
+    listed = set(states)
+    for position, state in enumerate(states):
+        for index, row in enumerate(rows):
+            if row[state] not in listed:
+                raise CertificateError(
+                    f"entry {position} is not closed under transition {index}"
+                )
+
+
+# -- finite monoids and groups ---------------------------------------------
+
+
+@dataclass(frozen=True)
+class FiniteMonoidCertificate:
+    """A submonoid certificate for a finite monoid presented by a multiplication table.
+
+    Elements are ``0, ..., len(mul_table) - 1`` (Lean: ``Fin m``);
+    ``mul_table[a][b]`` is the product ``a * b`` and ``identity`` is the monoid
+    identity.  ``entries`` lists every element of the generated submonoid
+    together with a witness word in ``generators``.  A word
+    ``(g1, ..., gk)`` evaluates as ``gen[g1] * (... * (gen[gk] * identity))``.
+
+    ``kind`` is ``"monoid"`` (associativity and identity laws are checked) or
+    ``"group"`` (inverses are checked as well; the listed set is then the
+    generated subgroup, see ``groupCert_is_subgroup`` in the Lean checker).
+    """
+
+    mul_table: tuple[tuple[int, ...], ...]
+    identity: int
+    generators: tuple[int, ...]
+    entries: tuple[tuple[int, tuple[int, ...]], ...]
+    generator_names: tuple[str, ...] | None = None
+    namespace: str = DEFAULT_MONOID_NAMESPACE
+    kind: str = "monoid"
+
+    @property
+    def elements(self) -> tuple[int, ...]:
+        """The listed elements, in certificate order."""
+        return tuple(element for element, _ in self.entries)
+
+    @property
+    def words(self) -> tuple[tuple[int, ...], ...]:
+        """The witness words, in certificate order."""
+        return tuple(word for _, word in self.entries)
+
+    @property
+    def size(self) -> int:
+        """Number of elements of the ambient monoid table."""
+        return len(self.mul_table)
+
+
+def _normalize_mul_table(
+    mul_table: Sequence[Sequence[int]],
+    identity: int,
+    generators: Sequence[int],
+) -> tuple[int, tuple[tuple[int, ...], ...], int, tuple[int, ...]]:
+    """Validate a multiplication table, identity and generator list."""
+    if isinstance(mul_table, (str, bytes)):
+        raise CertificateError("mul_table must be a square non-empty table")
+    try:
+        rows = [tuple(row) for row in mul_table]
+    except TypeError:
+        raise CertificateError("mul_table must be a square non-empty table") from None
+    m = len(rows)
+    if m == 0:
+        raise CertificateError("mul_table must be a square non-empty table")
+    for a, row in enumerate(rows):
+        if len(row) != m:
+            raise CertificateError(
+                f"mul_table row {a} has {len(row)} entries, expected {m}"
+            )
+        for b, value in enumerate(row):
+            if not _is_int(value):
+                raise CertificateError(
+                    f"mul_table[{a}][{b}] must be an integer element, got {value!r}"
+                )
+            if not 0 <= value < m:
+                raise CertificateError(
+                    f"mul_table[{a}][{b}]={value} is outside 0..{m - 1}"
+                )
+    if not _is_int(identity) or not 0 <= identity < m:
+        raise CertificateError(
+            f"identity must be an element in 0..{m - 1}, got {identity!r}"
+        )
+    if isinstance(generators, (str, bytes)):
+        raise CertificateError("generators must be a sequence of elements")
+    try:
+        gens = tuple(generators)
+    except TypeError:
+        raise CertificateError("generators must be a sequence of elements") from None
+    for index, value in enumerate(gens):
+        if not _is_int(value) or not 0 <= value < m:
+            raise CertificateError(
+                f"generator {index} must be an element in 0..{m - 1}, got {value!r}"
+            )
+    return m, tuple(rows), identity, gens
+
+
+def _check_monoid_axioms(table: tuple[tuple[int, ...], ...], identity: int) -> None:
+    """Raise :class:`CertificateError` unless the table is associative with identity."""
+    m = len(table)
+    for a in range(m):
+        for b in range(m):
+            for c in range(m):
+                if table[table[a][b]][c] != table[a][table[b][c]]:
+                    raise CertificateError(
+                        f"multiplication table is not associative: "
+                        f"({a}*{b})*{c} = {table[table[a][b]][c]} but "
+                        f"{a}*({b}*{c}) = {table[a][table[b][c]]}"
+                    )
+    for a in range(m):
+        if table[identity][a] != a:
+            raise CertificateError(
+                f"identity {identity} is not a left identity: {identity}*{a} != {a}"
+            )
+        if table[a][identity] != a:
+            raise CertificateError(
+                f"identity {identity} is not a right identity: {a}*{identity} != {a}"
+            )
+
+
+def _check_group_axioms(table: tuple[tuple[int, ...], ...], identity: int) -> None:
+    """Raise :class:`CertificateError` unless the table is a group table."""
+    _check_monoid_axioms(table, identity)
+    m = len(table)
+    for a in range(m):
+        if not any(
+            table[a][b] == identity and table[b][a] == identity for b in range(m)
+        ):
+            raise CertificateError(f"element {a} has no two-sided inverse in the table")
+
+
+def _naive_reachable_monoid(
+    table: tuple[tuple[int, ...], ...],
+    identity: int,
+    generators: tuple[int, ...],
+) -> set[int]:
+    """Submonoid closure by iterating left multiplication to a fixed point."""
+    reachable = {identity}
+    while True:
+        grown = reachable | {
+            table[generator][element]
+            for generator in generators
+            for element in reachable
+        }
+        if grown == reachable:
+            return reachable
+        reachable = grown
+
+
+def _monoid_generator_names(certificate: FiniteMonoidCertificate) -> tuple[str, ...]:
+    """Validated Lean names for the generators of a monoid certificate."""
+    names = certificate.generator_names
+    if names is None:
+        names = tuple(f"g{index}" for index in range(len(certificate.generators)))
+    return _validate_lean_names(names, len(certificate.generators), "generator names")
+
+
+def _build_finite_monoid_certificate(
+    mul_table: Sequence[Sequence[int]],
+    generators: Sequence[int],
+    *,
+    identity: int,
+    generator_names: Sequence[str] | None,
+    namespace: str,
+    expected_size: int | None,
+    kind: str,
+) -> FiniteMonoidCertificate:
+    """Shared builder for :func:`certify_finite_monoid` and :func:`certify_finite_group`."""
+    if kind not in ("monoid", "group"):
+        raise CertificateError(f"kind must be 'monoid' or 'group', got {kind!r}")
+    if expected_size is not None and (
+        not _is_int(expected_size) or expected_size < 1
+    ):
+        raise CertificateError(
+            f"expected_size must be a positive integer, got {expected_size!r}"
+        )
+    m, table, identity, gens = _normalize_mul_table(mul_table, identity, generators)
+    if kind == "group":
+        _check_group_axioms(table, identity)
+    else:
+        _check_monoid_axioms(table, identity)
+    names = _validate_lean_names(
+        tuple(f"g{index}" for index in range(len(gens)))
+        if generator_names is None
+        else generator_names,
+        len(gens),
+        "generator names",
+    )
+
+    words: dict[int, tuple[int, ...]] = {identity: ()}
+    queue: deque[int] = deque([identity])
+    while queue:
+        current = queue.popleft()
+        for index, generator in enumerate(gens):
+            nxt = table[generator][current]
+            if nxt not in words:
+                words[nxt] = (index,) + words[current]
+                queue.append(nxt)
+
+    if set(words) != _naive_reachable_monoid(table, identity, gens):
+        raise CertificateError(
+            "word-tracked BFS does not agree with the monoid closure fixed point"
+        )
+    if expected_size is not None and len(words) != expected_size:
+        raise CertificateError(
+            f"expected {expected_size} elements in the generated closure, "
+            f"got {len(words)}"
+        )
+
+    certificate = FiniteMonoidCertificate(
+        mul_table=table,
+        identity=identity,
+        generators=gens,
+        entries=tuple((element, words[element]) for element in sorted(words)),
+        generator_names=names,
+        namespace=namespace,
+        kind=kind,
+    )
+    verify_finite_monoid_certificate(certificate)
+    _validate_namespace(certificate.namespace)
+    return certificate
+
+
+def certify_finite_monoid(
+    mul_table: Sequence[Sequence[int]],
+    generators: Sequence[int],
+    *,
+    identity: int = 0,
+    generator_names: Sequence[str] | None = None,
+    namespace: str = DEFAULT_MONOID_NAMESPACE,
+    expected_size: int | None = None,
+) -> FiniteMonoidCertificate:
+    """Certify a submonoid of a finite monoid given by its multiplication table.
+
+    ``mul_table`` is a square table of elements ``0..m-1``; the associativity
+    and identity laws are checked in Python and again in Lean by
+    ``isMonoidTable``.  Breadth-first search from ``identity`` under left
+    multiplication by ``generators`` produces the generated submonoid with a
+    witness word per element; the result is cross-checked against a naive
+    fixed-point closure and verified before returning.
+    """
+    return _build_finite_monoid_certificate(
+        mul_table,
+        generators,
+        identity=identity,
+        generator_names=generator_names,
+        namespace=namespace,
+        expected_size=expected_size,
+        kind="monoid",
+    )
+
+
+def certify_finite_group(
+    mul_table: Sequence[Sequence[int]],
+    generators: Sequence[int],
+    *,
+    identity: int = 0,
+    generator_names: Sequence[str] | None = None,
+    namespace: str = DEFAULT_MONOID_NAMESPACE,
+    expected_size: int | None = None,
+) -> FiniteMonoidCertificate:
+    """Certify the subgroup generated by ``generators`` in a finite group table.
+
+    Like :func:`certify_finite_monoid`, but the table is additionally checked to
+    be a group table (every element has a two-sided inverse).  The rendered Lean
+    section proves ``isGroupTable mulTable one = true`` and, via
+    ``groupCert_is_subgroup``, that the listed set is closed under multiplication
+    and two-sided inverses.
+    """
+    return _build_finite_monoid_certificate(
+        mul_table,
+        generators,
+        identity=identity,
+        generator_names=generator_names,
+        namespace=namespace,
+        expected_size=expected_size,
+        kind="group",
+    )
+
+
+#: Aliases matching the ``build_certificate`` naming of the linear pipeline.
+build_finite_monoid_certificate = certify_finite_monoid
+build_finite_group_certificate = certify_finite_group
+
+
+def verify_finite_monoid_certificate(
+    certificate: FiniteMonoidCertificate,
+    mul_table: Sequence[Sequence[int]] | None = None,
+    identity: int | None = None,
+    generators: Sequence[int] | None = None,
+) -> None:
+    """Check a finite monoid/group certificate, raising :class:`CertificateError`.
+
+    The table, identity and generator list default to the values stored in the
+    certificate; explicit values override them.  The monoid or group axioms of
+    the resolved table are checked according to ``certificate.kind`` and, as in
+    ``checkMon`` in ``lean/GenericCertificates.lean``:
+
+    1. every entry's word evaluates to its listed element;
+    2. all listed elements are distinct;
+    3. the identity element is listed;
+    4. the list is closed under left multiplication by every generator.
+    """
+    if certificate.kind not in ("monoid", "group"):
+        raise CertificateError(
+            f"kind must be 'monoid' or 'group', got {certificate.kind!r}"
+        )
+    m, table, identity_value, gens = _normalize_mul_table(
+        certificate.mul_table if mul_table is None else mul_table,
+        certificate.identity if identity is None else identity,
+        certificate.generators if generators is None else generators,
+    )
+    if certificate.kind == "group":
+        _check_group_axioms(table, identity_value)
+    else:
+        _check_monoid_axioms(table, identity_value)
+
+    entries = certificate.entries
+    if not entries:
+        raise CertificateError("certificate is empty")
+    for position, (element, _word) in enumerate(entries):
+        if not _is_int(element) or not 0 <= element < m:
+            raise CertificateError(
+                f"entry {position} has element {element!r} outside 0..{m - 1}"
+            )
+    for position, (element, word) in enumerate(entries):
+        if not isinstance(word, (tuple, list)):
+            raise CertificateError(
+                f"entry {position}: word must be a sequence of generator indices"
+            )
+        word = tuple(word)
+        current = identity_value
+        for index in reversed(word):
+            if not _is_int(index):
+                raise CertificateError(
+                    f"word {word!r} must contain integer generator indices"
+                )
+            if not 0 <= index < len(gens):
+                raise CertificateError(
+                    f"word {word!r} uses unknown generator index {index}"
+                )
+            current = table[gens[index]][current]
+        if current != element:
+            raise CertificateError(
+                f"entry {position}: word {word!r} evaluates to {current}, not {element}"
+            )
+    elements = certificate.elements
+    for position, element in enumerate(elements):
+        for earlier in range(position):
+            if elements[earlier] == element:
+                raise CertificateError(
+                    f"entries {earlier} and {position} duplicate the same element"
+                )
+    if identity_value not in elements:
+        raise CertificateError("identity element is not listed in the certificate")
+    listed = set(elements)
+    for position, element in enumerate(elements):
+        for index, generator in enumerate(gens):
+            if table[generator][element] not in listed:
+                raise CertificateError(
+                    f"entry {position} is not closed under left multiplication "
+                    f"by generator {index}"
+                )
+
+
+# -- generic rendering ------------------------------------------------------
+
+
+def _generic_checker_source() -> str:
+    """Source of ``lean/GenericCertificates.lean`` with an embedded fallback."""
+    try:
+        return GENERIC_CHECKER_PATH.read_text(encoding="utf-8")
+    except OSError:
+        return GENERIC_CHECKER_SOURCE
+
+
+def _transition_literal(row: Sequence[int]) -> str:
+    return "![" + ", ".join(str(value) for value in row) + "]"
+
+
+def _mul_table_literal(table: Sequence[Sequence[int]]) -> str:
+    return (
+        "!!["
+        + "; ".join(", ".join(str(value) for value in row) for row in table)
+        + "]"
+    )
+
+
+def _render_state_machine_certificate(certificate: StateMachineCertificate) -> str:
+    n, rows, start_state = _normalize_state_machine(
+        certificate.transitions, certificate.start, certificate.state_count
+    )
+    names = _state_machine_names(certificate)
+    namespace = _validate_namespace(certificate.namespace)
+    if not certificate.entries:
+        raise CertificateError("certificate is empty")
+    size = len(certificate.entries)
+    definitions = "\n\n".join(
+        f"/-- Transition `{name}` of the certificate: state `i` is sent to entry `i` "
+        f"of the table. -/\n"
+        f"def {name} : Trans N := {_transition_literal(row)}"
+        for name, row in zip(names, rows)
+    )
+    if definitions:
+        definitions += "\n\n"
+    transition_list = "[" + ", ".join(names) + "]"
+    entries = ",\n".join(
+        f"  ({state}, {_word_literal(word)})" for state, word in certificate.entries
+    )
+    words_in = _describe_generators(names)
+
+    return f"""/-! ## Generated finite state machine certificate ({namespace})
+
+Do not edit this section by hand.  Regenerate it with
+`python -m f2toy.certify --generic --out <file>` or `render_state_machine_lean(cert)`.
+
+The {size} reachable states and their witness words were computed by
+`f2toy.certify.certify_state_machine` (breadth-first search from the start state)
+and cross-checked against a naive reachability fixed point.
+-/
+
+namespace {namespace}
+
+/-- Number of states of the machine (`Fin N`). -/
+abbrev N : Nat := {n}
+
+{definitions}/-- The transition list (an `abbrev` so that the `Fin transitions.length`
+literals below elaborate definitionally). -/
+abbrev transitions : List (Trans N) := {transition_list}
+
+/-- The start state. -/
+def startState : Fin N := {start_state}
+
+/-- Reachable-state certificate: {size} states, each with a word in {words_in}
+that runs from `startState` to it (the first letter is the last transition applied). -/
+def stateCertificate : StateCert transitions :=
+[{entries}]
+
+/-- The kernel checks the certificate (no `native_decide`, no `sorry`). -/
+theorem stateCertificate_check : checkSM transitions startState stateCertificate = true := by decide
+
+/-- The set of reachable states has exactly {size} elements. -/
+theorem reachableStates_card : (stateFinset stateCertificate).card = {size} := by
+  rw [stateFinset_card stateCertificate_check]
+  rfl
+
+/-- A state is reachable from `startState` iff it is one of the {size} listed states. -/
+theorem reachableStates_iff (s : Fin N) :
+    Reach transitions startState s ↔ s ∈ stateFinset stateCertificate := by
+  rw [stateFinset, List.mem_toFinset]
+  exact (checkSM_sound stateCertificate_check).1 s
+
+end {namespace}
+"""
+
+
+def _render_finite_monoid_certificate(certificate: FiniteMonoidCertificate) -> str:
+    if certificate.kind not in ("monoid", "group"):
+        raise CertificateError(
+            f"kind must be 'monoid' or 'group', got {certificate.kind!r}"
+        )
+    m, table, identity, generators = _normalize_mul_table(
+        certificate.mul_table, certificate.identity, certificate.generators
+    )
+    names = _monoid_generator_names(certificate)
+    namespace = _validate_namespace(certificate.namespace)
+    if not certificate.entries:
+        raise CertificateError("certificate is empty")
+    size = len(certificate.entries)
+    definitions = "\n\n".join(
+        f"/-- Generator `{name}` of the certificate. -/\n"
+        f"def {name} : Fin M := {value}"
+        for name, value in zip(names, generators)
+    )
+    if definitions:
+        definitions += "\n\n"
+    generator_list = "[" + ", ".join(names) + "]"
+    entries = ",\n".join(
+        f"  ({element}, {_word_literal(word)})" for element, word in certificate.entries
+    )
+    words_in = _describe_generators(names)
+    mul_literal = _mul_table_literal(table)
+    if certificate.kind == "group":
+        extra_axiom = (
+            "\n/-- Every element of the table has a two-sided inverse. -/\n"
+            "theorem mulTable_group_check : isGroupTable mulTable one = true := by decide\n"
+        )
+        extra_subgroup = (
+            "\n/-- Every certified element has a two-sided inverse inside the certified set:\n"
+            "the certified set is the subgroup generated by `generators`. -/\n"
+            "theorem generatedSubgroup_inv_mem {x : Fin M}\n"
+            "    (hx : x ∈ monFinset monoidCertificate) :\n"
+            "    ∃ y ∈ monFinset monoidCertificate, mulTable x y = one ∧ mulTable y x = one := by\n"
+            "  have h := (groupCert_is_subgroup monoidCertificate_check mulTable_group_check).2 x\n"
+            "    (by simpa [monFinset] using hx)\n"
+            "  simpa [monFinset] using h\n"
+        )
+    else:
+        extra_axiom = ""
+        extra_subgroup = ""
+
+    return f"""/-! ## Generated finite {certificate.kind} certificate ({namespace})
+
+Do not edit this section by hand.  Regenerate it with
+`python -m f2toy.certify --generic --out <file>` or `render_finite_monoid_lean(cert)`.
+
+The {size} elements and their witness words were computed by
+`f2toy.certify.certify_finite_{certificate.kind}` (breadth-first search from the
+identity) and cross-checked against a naive closure fixed point.  The
+multiplication table is given as a Lean matrix literal; Lean checks the
+{certificate.kind} axioms and the certificate with plain `decide`.
+-/
+
+namespace {namespace}
+
+/-- Number of elements of the monoid table (`Fin M`). -/
+abbrev M : Nat := {m}
+
+/-- The multiplication table: `mulTable a b` is the product of `a` and `b`. -/
+def mulTable : MulTable M :=
+  {mul_literal}
+
+/-- The identity element. -/
+def one : Fin M := {identity}
+
+{definitions}/-- The generator list (an `abbrev` so that the `Fin generators.length` literals
+below elaborate definitionally). -/
+abbrev generators : List (Fin M) := {generator_list}
+
+/-- The generated submonoid certificate: {size} elements, each with a word in
+{words_in} evaluating to it. -/
+def monoidCertificate : MonCert generators :=
+[{entries}]
+
+/-- The kernel checks the certificate (no `native_decide`, no `sorry`). -/
+theorem monoidCertificate_check : checkMon mulTable one monoidCertificate = true := by decide
+
+/-- The multiplication table is associative with two-sided identity `one`. -/
+theorem mulTable_monoid_check : isMonoidTable mulTable one = true := by decide
+{extra_axiom}
+/-- The generated submonoid has exactly {size} elements. -/
+theorem generatedClosure_card : (monFinset monoidCertificate).card = {size} := by
+  rw [monFinset_card monoidCertificate_check]
+  rfl
+
+/-- An element lies in the generated submonoid iff it is one of the {size} listed elements. -/
+theorem generatedClosure_iff (x : Fin M) :
+    MonClosure mulTable one generators x ↔ x ∈ monFinset monoidCertificate := by
+  rw [monFinset, List.mem_toFinset]
+  exact (checkMon_sound monoidCertificate_check).1 x
+
+/-- The certified set is closed under multiplication. -/
+theorem generatedSubmonoid_mul_mem {{x y : Fin M}}
+    (hx : x ∈ monFinset monoidCertificate) (hy : y ∈ monFinset monoidCertificate) :
+    mulTable x y ∈ monFinset monoidCertificate := by
+  have h := mul_mem_of_cert monoidCertificate_check mulTable_monoid_check
+    (by simpa [monFinset] using hx) (by simpa [monFinset] using hy)
+  simpa [monFinset] using h
+{extra_subgroup}
+end {namespace}
+"""
+
+
+def render_state_machine_lean(
+    certificate: StateMachineCertificate | None = None, *, include_checker: bool = True
+) -> str:
+    """Render a self-contained Lean file kernel-checking a state machine certificate.
+
+    Without a certificate the first built-in example (the three-state counter) is
+    rendered.  With ``include_checker=False`` only the certificate section is
+    emitted, to be appended to a file that already contains the generic checker.
+    """
+    if certificate is None:
+        certificate = example_state_machines()[0]
+    verify_state_machine_certificate(certificate)
+    parts: list[str] = []
+    if include_checker:
+        parts.append(_generic_checker_source().rstrip("\n") + "\n")
+    parts.append(_render_state_machine_certificate(certificate))
+    return "\n".join(parts)
+
+
+def render_finite_monoid_lean(
+    certificate: FiniteMonoidCertificate | None = None, *, include_checker: bool = True
+) -> str:
+    """Render a self-contained Lean file kernel-checking a monoid/group certificate.
+
+    Without a certificate the first built-in example (truncated addition on three
+    elements) is rendered.  With ``include_checker=False`` only the certificate
+    section is emitted.
+    """
+    if certificate is None:
+        certificate = example_finite_monoids()[0]
+    verify_finite_monoid_certificate(certificate)
+    parts: list[str] = []
+    if include_checker:
+        parts.append(_generic_checker_source().rstrip("\n") + "\n")
+    parts.append(_render_finite_monoid_certificate(certificate))
+    return "\n".join(parts)
+
+
+# -- built-in generic examples ---------------------------------------------
+
+
+def cyclic_group_table(order: int) -> tuple[tuple[int, ...], ...]:
+    """Addition table of the cyclic group ``Z/order`` (elements ``0..order-1``)."""
+    if not _is_int(order) or order < 1:
+        raise CertificateError(f"order must be a positive integer, got {order!r}")
+    return tuple(
+        tuple((a + b) % order for b in range(order)) for a in range(order)
+    )
+
+
+def _symmetric_three_table() -> tuple[tuple[int, ...], ...]:
+    """Multiplication table of ``S_3`` on permutations in lexicographic order."""
+    permutations: tuple[tuple[int, int, int], ...] = (
+        (0, 1, 2),
+        (0, 2, 1),
+        (1, 0, 2),
+        (1, 2, 0),
+        (2, 0, 1),
+        (2, 1, 0),
+    )
+    index: dict[tuple[int, int, int], int] = {
+        permutation: position for position, permutation in enumerate(permutations)
+    }
+
+    def compose(
+        left: tuple[int, int, int], right: tuple[int, int, int]
+    ) -> tuple[int, int, int]:
+        return (left[right[0]], left[right[1]], left[right[2]])
+
+    return tuple(
+        tuple(index[compose(left, right)] for right in permutations)
+        for left in permutations
+    )
+
+
+def example_state_machines() -> tuple[StateMachineCertificate, ...]:
+    """The built-in finite state machine examples.
+
+    * ``ThreeStateCounter``: three states, ``advance`` (a 3-cycle) and ``reset``,
+      all three states reachable from state ``0``;
+    * ``ThreeOfFourStates``: four states, the same two transitions on states
+      ``0..2`` and a fixed trap state ``3``; only ``0, 1, 2`` are reachable.
+    """
+    return (
+        certify_state_machine(
+            ((1, 2, 0), (0, 0, 0)),
+            0,
+            transition_names=("advance", "reset"),
+            namespace="F2ToyGenericCertificates.Examples.ThreeStateCounter",
+        ),
+        certify_state_machine(
+            ((1, 2, 0, 3), (0, 0, 0, 3)),
+            0,
+            transition_names=("advance", "reset"),
+            namespace="F2ToyGenericCertificates.Examples.ThreeOfFourStates",
+        ),
+    )
+
+
+def example_finite_monoids() -> tuple[FiniteMonoidCertificate, ...]:
+    """The built-in finite monoid/group examples.
+
+    * ``TruncatedAddition``: the monoid on ``{0, 1, 2}`` with
+      ``a * b = min(a + b, 2)``, generated by ``1`` (not a group);
+    * ``CyclicSix``: ``Z/6`` generated by ``2`` and ``3`` (all six elements);
+    * ``SymmetricThree``: ``S_3`` generated by the transposition ``(1 2)`` and
+      the 3-cycle ``(0 1 2)`` (all six elements).
+    """
+    return (
+        certify_finite_monoid(
+            ((0, 1, 2), (1, 2, 2), (2, 2, 2)),
+            (1,),
+            identity=0,
+            generator_names=("succ",),
+            namespace="F2ToyGenericCertificates.Examples.TruncatedAddition",
+        ),
+        certify_finite_group(
+            cyclic_group_table(6),
+            (2, 3),
+            identity=0,
+            generator_names=("two", "three"),
+            namespace="F2ToyGenericCertificates.Examples.CyclicSix",
+        ),
+        certify_finite_group(
+            _symmetric_three_table(),
+            (1, 3),
+            identity=0,
+            generator_names=("swap", "cycle"),
+            namespace="F2ToyGenericCertificates.Examples.SymmetricThree",
+        ),
+    )
+
+
+def render_generic_examples_lean(*, include_checker: bool = True) -> str:
+    """Render the generic checker plus every built-in FSM/monoid example."""
+    parts: list[str] = []
+    if include_checker:
+        parts.append(_generic_checker_source().rstrip("\n") + "\n")
+    for machine in example_state_machines():
+        verify_state_machine_certificate(machine)
+        parts.append(_render_state_machine_certificate(machine))
+    for monoid in example_finite_monoids():
+        verify_finite_monoid_certificate(monoid)
+        parts.append(_render_finite_monoid_certificate(monoid))
+    return "\n".join(parts)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m f2toy.certify",
@@ -638,9 +1656,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="all",
         help="which built-in problem to render (default: all examples)",
     )
+    parser.add_argument(
+        "--generic",
+        action="store_true",
+        help=(
+            "render the built-in finite state machine and finite monoid/group "
+            "examples (with lean/GenericCertificates.lean) instead of the F2 examples"
+        ),
+    )
     args = parser.parse_args(argv)
 
-    if args.problem == "all":
+    if args.generic:
+        if args.problem != "all":
+            parser.error("--generic cannot be combined with --problem")
+        source = render_generic_examples_lean(include_checker=not args.certificate_only)
+    elif args.problem == "all":
         source = render_examples_lean(include_checker=not args.certificate_only)
     else:
         certificate = get_problem(args.problem).build()
