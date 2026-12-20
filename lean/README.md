@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。九个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。十一个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -75,6 +75,20 @@
 - 关键引理：两个互异非平凡对合使全群乘积为 1、互素合数模的 CRT 乘积、`2 * 奇数` 情形、奇素数幂、`2^k (k≥3)`；
 - 边界：`n=0` 不纳入；`n=1,2` 中 `-1=1`，分类仍一致。研究记录见 [WILSON_COMPOSITE_RESEARCH.md](../WILSON_COMPOSITE_RESEARCH.md)。
 
+## `FrobeniusFixedFieldK.lean` — 一般 \(k\) 的固定子域（14 个 theorem/lemma）
+
+- `frobeniusFixedSubfieldK d k`：\(\{x : \mathbb F_{2^d} \mid \sigma^k(x)=x\}\) 是 `Subfield`（任意 \(d,k\)）；
+- 加法/乘法/负元/逆元/0/1 封闭；`k=0` 时为 `⊤`，`k=1` 时为素子域；
+- `frobeniusFixedSubfieldK_card`：当 \(d\ne0\) 时，固定子域基数为 \(2^{\gcd(d,k)}\)，并与 `frobenius_fixed_card` 的固定点计数对接。
+
+## `FrobeniusLift.lean` — 2 进提升 Frobenius 的阶（61 个 theorem/lemma）
+
+- 定义 \(R_k=(\mathbb Z/2^k)[X]/(X^6+X+1)\)、\(\alpha=X\)、模 2 剩余域 \(F=\mathrm{AdjoinRoot}(X^6+X+1)\)；
+- 证明 \(X^6+X+1\) 在 \(\mathbb F_2\) 上不可约、\(\alpha\) 在 \(F_{64}\) 中的乘法阶为 63；
+- 用 Mathlib `HenselianRing` 与幂零理想完备性证明 Hensel 根 \(\beta\) 存在且唯一；
+- 构造提升 Frobenius \(\sigma_k\)，证明 \(\sigma_k^6=\mathrm{id}\) 且对 \(1\le m<6\)，\(\sigma_k^m\ne\mathrm{id}\)；
+- 主定理 `frobenius_lift_order`：提升 Frobenius 的阶恰为 6。未形式化 NOTES 第 3 条后半句“\(\sigma_k\) 不属于由提升的 \(\rho,\mu\) 生成的幺半群”；细节见 [FROBENIUS_LIFT_RESEARCH.md](../FROBENIUS_LIFT_RESEARCH.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -99,9 +113,11 @@ lake env lean <repo>/lean/WilsonGeneral.lean
 lake env lean <repo>/lean/WilsonTwo.lean
 lake env lean <repo>/lean/FrobeniusNotInL.lean
 lake env lean <repo>/lean/WilsonComposite.lean
+lake env lean <repo>/lean/FrobeniusFixedFieldK.lean
+lake env lean <repo>/lean/FrobeniusLift.lean
 ```
 
-九个文件均无输出即通过（exit 0）。
+十一个文件均无输出即通过（exit 0）。
 
 ## 验证状态（2026-12-20，本地 + GitHub Actions）
 
@@ -112,4 +128,4 @@ lake env lean <repo>/lean/WilsonComposite.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、以及**一般合数模的广义 Wilson 全分类**，共 **124 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进提升、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **199 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

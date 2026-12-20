@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 有限层 | \(L=\langle\rho,\mu\rangle\) 是六元交换幺半群；Frobenius 不属于 \(L\)；仿射闭包大小 384；幂等元/可逆元分类 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 5 条 | Lean 4 + Mathlib（[F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean), [FrobeniusNotInL.lean](https://github.com/l9i98672/f2toy/blob/main/lean/FrobeniusNotInL.lean)）；Python 测试 |
 | 域层 | \(\mathbb F_{2^d}\) 的基本域运算；log/antilog 表的正确性与回退路径；Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\) | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 16、19 条 | Python 测试逐元素核对；Lean（[Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean)）覆盖定理 19 |
-| 2 进层 | 截断环 \(R_k\) 基本定义；提升 Frobenius 的阶恰为 6 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md) | Python 测试（含精度 3,8,14 等） |
+| 2 进层 | 截断环 \(R_k\) 基本定义；提升 Frobenius 的阶恰为 6 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md) | Python 测试（含精度 3,8,14 等）；Lean（[FrobeniusLift.lean](https://github.com/l9i98672/f2toy/blob/main/lean/FrobeniusLift.lean)）形式化阶为 6 |
 | Hodge toy 层 | 对角、特征值互异时稳定子空间为坐标子空间；twist 不改变弱可容许性；秩一非分歧判据 \(w=v_2(c)\) | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 2 条 | Python 测试 |
 | 周期环 toy 层 | \(R_N=\mathbb Q[t]/(t^N)\) 的逆与可逆判据；Laurent 环的单位恰为非零单项式；\(v(ab)=v(a)+v(b)\)；符号作用 \(\sigma^2=\mathrm{id}\)、toy Frobenius \(t\mapsto pt\) 为自同构 | [CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 17、21 条 | Python 测试（精确 Fraction） |
 | 阿贝尔/adelic 层 | 单位群循环因子分解；特征数 \(\varphi(n)\)；本原特征计数公式 \(\sum_{d|n}\mu(n/d)\varphi(d)\)；乘积公式；高度局部公式 | [NOTES.md](https://github.com/l9i98672/f2toy/blob/main/NOTES.md)、[CONJECTURES.md](https://github.com/l9i98672/f2toy/blob/main/CONJECTURES.md) 第 4、20 条 | Python 测试 + 外部参考 |
@@ -46,5 +46,5 @@
 
 - 当前测试数：226（见 [README.md](https://github.com/l9i98672/f2toy/blob/main/README.md)）；
 - 总覆盖率：99%（`fail_under=90`）；
-- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口/固定子域/二次剩余/广义 Wilson/Frobenius 不属于 L（NumberTheory.lean, FrobeniusFixedField.lean, QuadraticResidues.lean, WilsonGeneral.lean, WilsonTwo.lean, WilsonComposite.lean, FrobeniusNotInL.lean）的 Lean 4 + Mathlib；共 124 个 theorem/lemma；已进入独立 `lean.yml` CI（运行成功）；
+- 形式化：有限层核心（F2Toy.lean）+ Frobenius 阶/固定子域（Frobenius.lean）+ 数论入口/固定子域/二次剩余/广义 Wilson/Frobenius 不属于 L（NumberTheory.lean, FrobeniusFixedField.lean, FrobeniusFixedFieldK.lean, QuadraticResidues.lean, WilsonGeneral.lean, WilsonTwo.lean, WilsonComposite.lean, FrobeniusNotInL.lean, FrobeniusLift.lean）的 Lean 4 + Mathlib；共 199 个 theorem/lemma；已进入独立 `lean.yml` CI（运行成功）；
 - 本台账会随新证明更新；若新增声明没有证明或明确标为未决，不应算入“已证”。

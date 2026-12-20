@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.51.0 — general fixed field and 2-adic lifted Frobenius order
+- Added lean/FrobeniusFixedFieldK.lean (14 theorem/lemma): for arbitrary d,k, fixed points of Frobenius^k form a Subfield; cardinality 2^gcd(d,k) for d != 0, connecting to frobenius_fixed_card.
+- Added lean/FrobeniusLift.lean (61 theorem/lemma): R_k = (ZMod 2^k)[X]/(X^6+X+1), irreducibility certificate, alpha order 63 in F_64, Henselian unique root, lifted Frobenius sigma_k with sigma_k^6 = id and no smaller positive iterate; main theorem frobenius_lift_order.
+- Added FROBENIUS_LIFT_RESEARCH.md; Lake targets now 11 modules; Lean theorem/lemma count 199; local compile and CI success; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.50.0 — general composite-modulus Wilson classification
 - Added lean/WilsonComposite.lean (23 theorem): for n >= 1, product of all units in ZMod n equals -1 iff n is 1, 2, 4, p^k or 2*p^k (odd prime p, k>=1); otherwise 1. Covers 2-torsion product, CRT coprime factors, 2*odd, odd prime powers and 2^k (k>=3).
 - Added WILSON_COMPOSITE_RESEARCH.md; Lake default targets now include 9 modules; Lean theorem/lemma count 124; local compile and CI success; no runtime/test changes (226 tests, 99% coverage).

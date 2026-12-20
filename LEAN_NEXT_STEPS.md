@@ -107,7 +107,7 @@
 ## 后续 Lean 目标（按性价比）
 
 1. **“有限 Frobenius 不属于 L”**（`NOTES.md` 第 2 条）：**已完成形式化**，见 `lean/FrobeniusNotInL.lean` 和 `FROBENIUS_NOT_IN_L_RESEARCH.md`；对任意双射 `State ≃ GaloisField 2 6`，传输后的 Frobenius 都不在由 `rho, mu` 生成的六元幺半群 `L` 中。
-2. **2 进提升 Frobenius 阶为 6**（`NOTES.md` 第 3 条）：需形式化 \(R_k = (\mathbb Z/2^k)[x]/(x^6+x+1)\)、\(\alpha\) 的乘法阶 63、Hensel 唯一性；收益/成本比低，不建议近期做。
+2. **2 进提升 Frobenius 阶为 6**（`NOTES.md` 第 3 条）：**阶为 6 的部分已完成形式化**，见 `lean/FrobeniusLift.lean` 与 `FROBENIUS_LIFT_RESEARCH.md`（含 R_k、α 阶 63、Hensel 根和 σ_k 的阶）；“σ_k 不属于提升的 rho,mu 生成的幺半群”这一后半句仍未形式化。
 3. **图/路径/凸包价格定理**：需要 \(\mathbb R^2\) 欧氏距离、凸包、有限图 API；如需 Lean 化，先从纯有限组合版本（固定小图或纯三角不等式）入手，避免一次性引入太多分析库。
 4. **域层 log/antilog 表正确性**：本质是具体算法实现的验证，Python 测试更合适。
 

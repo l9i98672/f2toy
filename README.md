@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.50.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.51.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.50.0/
+PyPI：https://pypi.org/project/f2toy/0.51.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.50.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.51.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -123,6 +123,8 @@ lean/
   WilsonGeneral.lean  奇素数幂广义 Wilson 定理
   WilsonTwo.lean  模 2^k 单位群乘积（广义 Wilson 的 p=2 情形）
   WilsonComposite.lean  一般合数模的广义 Wilson 全分类
+  FrobeniusFixedFieldK.lean  一般 k 的 Frobenius 固定子域
+  FrobeniusLift.lean  2 进提升 Frobenius 的阶为 6
   FrobeniusNotInL.lean  Frobenius 不属于有限层 L
   lakefile.toml / lean-toolchain / lake-manifest.json  Lake 包配置
   README.md    Lean 编译说明与范围
@@ -291,8 +293,8 @@ m.total_mixed({                  # 混合宽度访问结构
 ## 公理化 / 形式化状态
 
 - [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md)：等式理论（六元幺半群）、二阶/最小固定点图理论、语义自指的经典不可能性/部分语义实验。
-- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心，另含幂等元、可逆元、仿射闭包与参数唯一性；[lean/Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean) 形式化了 Frobenius 阶、固定子域定理和固定点恰为 0/1 的结论；[lean/NumberTheory.lean](https://github.com/l9i98672/f2toy/blob/main/lean/NumberTheory.lean) 提供 Fermat 小定理、Euler totient、Wilson 定理和 Euler 判据 5 个 Mathlib 包装入口、平方剩余计数，以及 `FrobeniusFixedField.lean`/`QuadraticResidues.lean`/`WilsonGeneral.lean`/`WilsonTwo.lean`/`WilsonComposite.lean`/`FrobeniusNotInL.lean`（共 124 个 theorem/lemma）。
-- 其余未覆盖部分（2 进提升、Hodge、abelian、adelic、soft、selfref、truth、period、polar、tensor_graph、layout）目前只有手写证明 + 测试；域层已形式化 Frobenius 阶、固定子域及 Frobenius 不属于 L。Lean 已进入独立 `lean.yml` CI（运行成功，见 [LEAN_NEXT_STEPS.md](https://github.com/l9i98672/f2toy/blob/main/LEAN_NEXT_STEPS.md)）。
+- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心，另含幂等元、可逆元、仿射闭包与参数唯一性；[lean/Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean) 形式化了 Frobenius 阶、固定子域定理和固定点恰为 0/1 的结论；[lean/NumberTheory.lean](https://github.com/l9i98672/f2toy/blob/main/lean/NumberTheory.lean) 提供 Fermat 小定理、Euler totient、Wilson 定理和 Euler 判据 5 个 Mathlib 包装入口、平方剩余计数，以及 `FrobeniusFixedField.lean`/`FrobeniusFixedFieldK.lean`/`QuadraticResidues.lean`/`WilsonGeneral.lean`/`WilsonTwo.lean`/`WilsonComposite.lean`/`FrobeniusNotInL.lean`/`FrobeniusLift.lean`（共 199 个 theorem/lemma）。
+- 其余未覆盖部分（2 进提升的非成员性、Hodge、abelian、adelic、soft、selfref、truth、period、polar、tensor_graph、layout）目前只有手写证明 + 测试；域层已形式化 Frobenius 阶、固定子域及 Frobenius 不属于 L，2 进提升 Frobenius 的阶已形式化。Lean 已进入独立 `lean.yml` CI（运行成功，见 [LEAN_NEXT_STEPS.md](https://github.com/l9i98672/f2toy/blob/main/LEAN_NEXT_STEPS.md)）。
 
 ## 小定理
 
