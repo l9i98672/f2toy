@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。三个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。六个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -33,6 +33,27 @@
 
 前五个是 Mathlib 已有经典数论定理的**命名包装与证明入口**，不是新数论成果；最后一个 `card_squares_units` 用循环单位群的平方映射像大小计数，是对有限域单位群平方剩余数量的一个直接形式化。它们一起让 f2toy 有一个经 Lean 内核检查的数论层。
 
+## `FrobeniusFixedField.lean` — 固定子域（13 个 theorem/lemma）
+
+- `frobeniusFixedSubfield d`：`{x : GaloisField 2 d | x^2 = x}` 作为 `Subfield`；
+- `frobeniusFixedSubfield_eq_zero_or_one`、`frobeniusFixedSubfield_eq_bot`：固定子域恰为素子域 `⊥`；
+- `frobeniusFixedSubfield_card`：基数为 2；`..._card_eq_frobenius_fixed_card` 与 `frobenius_fixed_card d 1` 相接；
+- 显式闭包引理：加法、乘法、负元、逆元、0、1。
+
+## `QuadraticResidues.lean` — 二次剩余计数（5 个 theorem）
+
+- `card_squares_zmod`：奇素数 `p` 下，`ZMod p` 中平方数（含 0）恰有 `(p+1)/2` 个；
+- `card_nonsquares_zmod`：非平方数恰有 `(p-1)/2` 个；
+- `isSquare_neg_one_iff_mod_four` / `isSquare_neg_one_iff_mod_four_eq_one`：`-1` 是平方 iff `p % 4 ≠ 3`（等价地 `p % 4 = 1`）；
+- `card_squares_units'`：单位平方计数的本地重述。
+
+## `WilsonGeneral.lean` — 广义 Wilson（10 个 theorem）
+
+- **主定理** `prod_univ_units_zmod_prime_pow_eq_neg_one`：奇素数 `p`、`k ≥ 1` 时，`ZMod (p^k)` 所有单位之积为 `-1`（Mathlib 直接覆盖 `k=1`，`k≥2` 是这里的新形式化）；
+- `sq_eq_one_iff_zmod_prime_pow`：`x^2 = 1` 在 `ZMod (p^k)` 中当且仅当 `x = ±1`；
+- 单位群对合计数 `card_sq_eq_one_units_zmod_prime_pow`、环中乘积版本和 `k=2` 显式推论；
+- 研究记录见 [WILSON_RESEARCH.md](../WILSON_RESEARCH.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -51,17 +72,20 @@ cd <mathlib4 目录>
 lake env lean <repo>/lean/F2Toy.lean
 lake env lean <repo>/lean/Frobenius.lean
 lake env lean <repo>/lean/NumberTheory.lean
+lake env lean <repo>/lean/FrobeniusFixedField.lean
+lake env lean <repo>/lean/QuadraticResidues.lean
+lake env lean <repo>/lean/WilsonGeneral.lean
 ```
 
-两个文件均无输出即通过（exit 0）。
+六个文件均无输出即通过（exit 0）。
 
-## 验证状态（2026-12-19，本地，Lean 4.36.0 + mathlib4 v4.36.0）
+## 验证状态（2026-12-20，本地 + GitHub Actions）
 
 - `lake env lean ...\lean\F2Toy.lean`：exit 0、无输出，约 17.4 s；
 - `lake env lean ...\lean\Frobenius.lean`：exit 0、无输出，约 8.4 s；
 - `lake build`（`lean/`，本地 mathlib4 依赖走 junction，无网络）：exit 0，4213 jobs，约 18.8 s，无编译警告；
 - `#print axioms`：`finite_layer_exactly_six`、`six_idempotent_iff`、`six_unit_iff`、`affine_distinct`、`affine_closed`、`affine_monoid_exactly_384`、`frobenius_order`、`frobenius_iterate_apply`、`frobenius_fixed_card` 只依赖 `[propext, Classical.choice, Quot.sound]`；
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
-- GitHub Actions 目前仍未编译 Lean：`.github/workflows/` 未改动，`actionlint` 对现有 3 个 workflow 通过（exit 0）。CI 的取舍、障碍和草案见根目录 [LEAN_NEXT_STEPS.md](../LEAN_NEXT_STEPS.md)。
+- GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数，以及 5 个经典数论定理的入口包装（共 30 个 theorem）；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、5 个经典数论入口包装、平方剩余计数和奇素数幂广义 Wilson 定理，共 **58 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

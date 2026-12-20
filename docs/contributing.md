@@ -63,7 +63,7 @@ python3 -m venv /tmp/f2toy-docs-venv
 
 ## 发布说明
 
-- **版本号**以 `pyproject.toml`、`f2toy/__init__.py` 与 `CHANGELOG.md` 最新条目为准；当前 0.47.0。更名（f2net → f2toy）自 0.23.0 起生效，见 [CHANGELOG.md](https://github.com/l9i98672/f2toy/blob/main/CHANGELOG.md)。
+- **版本号**以 `pyproject.toml`、`f2toy/__init__.py` 与 `CHANGELOG.md` 最新条目为准；当前 0.48.0。更名（f2net → f2toy）自 0.23.0 起生效，见 [CHANGELOG.md](https://github.com/l9i98672/f2toy/blob/main/CHANGELOG.md)。
 - **PyPI**：`.github/workflows/publish.yml` 在推送 `v*` 标签时构建 wheel/sdist 并用 PyPI Trusted Publishing（OIDC）上传；该 workflow 的权限是 `contents: read` + job 级 `id-token: write`。已发布页：<https://pypi.org/project/f2toy/0.23.0/>。
 - **发布前清单**：[RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md) 记录了本地验证与待决项（含一些历史快照说明，以当前 main 复跑结果为准）；引用信息见 [CITATION.cff](https://github.com/l9i98672/f2toy/blob/main/CITATION.cff)；许可见 [LICENSE](https://github.com/l9i98672/f2toy/blob/main/LICENSE)（MIT）。
 - **CI**：`.github/workflows/tests.yml` 在 Python 3.10–3.14 上跑安装、Ruff、mypy、unittest + coverage、CLI 冒烟与 `compileall`；目前不编译 Lean，也不构建文档站（文档站由单独的 `pages.yml` 负责）。

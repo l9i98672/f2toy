@@ -1,6 +1,13 @@
 name = "f2toy"
 version = "0.1.0"
-defaultTargets = ["F2Toy", "Frobenius", "NumberTheory"]
+defaultTargets = [
+  "F2Toy",
+  "Frobenius",
+  "NumberTheory",
+  "FrobeniusFixedField",
+  "QuadraticResidues",
+  "WilsonGeneral",
+]
 
 [[require]]
 name = "mathlib"
@@ -17,4 +24,16 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "NumberTheory"
+allowNonModules = true
+
+[[lean_lib]]
+name = "FrobeniusFixedField"
+allowNonModules = true
+
+[[lean_lib]]
+name = "QuadraticResidues"
+allowNonModules = true
+
+[[lean_lib]]
+name = "WilsonGeneral"
 allowNonModules = true

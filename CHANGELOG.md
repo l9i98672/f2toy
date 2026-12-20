@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.48.0 — fixed field, quadratic residues, generalized Wilson
+- Added lean/FrobeniusFixedField.lean (13 theorem/lemma): Frobenius fixed points form a Subfield, equals the prime subfield, card 2.
+- Added lean/QuadraticResidues.lean (5 theorem): number of squares in ZMod p including 0 is (p+1)/2; nonsquares (p-1)/2; -1 criterion mod 4 via Euler criterion.
+- Added lean/WilsonGeneral.lean (10 theorem + WILSON_RESEARCH.md): product of all units in ZMod (p^k) is -1 for odd p, k>=1; involution classification and k=2 corollary.
+- Lake default targets include 3 new modules; Lean theorem/lemma count 58; local compile and CI success; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.47.0 — square-count theorem in units of ZMod p
 - Added card_squares_units: for an odd prime p, exactly (p-1)/2 units of ZMod p are squares of units; proof via cyclic unit group image cardinality (not a direct wrapper).
 - Lean theorem count 30; local NumberTheory.lean compile exit 0. No runtime/test changes.
