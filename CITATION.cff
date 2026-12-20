@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use f2toy in research or teaching, please cite this software."
 title: "f2toy: a dependency-free Python toy toolkit for finite F₂ layers, 2-adic lifts, period-ring toys and self-reference experiments"
-version: 0.57.0
+version: 0.58.0
 date-released: 2026-12-19
 authors:
   - name: "f2toy contributors"

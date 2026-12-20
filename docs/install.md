@@ -13,10 +13,10 @@
 python -m pip install f2toy
 ```
 
-固定到某个版本（本站对应 0.57.0）：
+固定到某个版本（本站对应 0.58.0）：
 
 ```bash
-python -m pip install f2toy==0.57.0
+python -m pip install f2toy==0.58.0
 ```
 
 PyPI 项目页：<https://pypi.org/project/f2toy/>。
@@ -50,7 +50,7 @@ python3 -m venv .venv
 ## 验证安装
 
 ```bash
-f2toy --version          # f2toy 0.57.0
+f2toy --version          # f2toy 0.58.0
 python -m f2toy --version
 python -m f2toy --text   # 简短人类可读摘要
 ```
@@ -71,7 +71,7 @@ python -m unittest discover -s tests -v
 | `--precision` | `8` | 2 进截断精度 $k$（模 $2^k$） |
 | `--text` | 关 | 打印简短、人类可读的摘要 |
 | `--json` | 默认行为 | 以 JSON 输出完整报告（显式写出也兼容脚本） |
-| `--version` | — | 打印 `f2toy 0.57.0` 并退出 |
+| `--version` | — | 打印 `f2toy 0.58.0` 并退出 |
 
 不传 `--text` 时默认输出完整报告的 JSON；同一份报告也可在 Python 中通过
 `f2toy.demo.build_report(d=6, precision=8)` 得到（返回 `dict`）。

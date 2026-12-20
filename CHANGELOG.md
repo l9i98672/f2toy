@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.58.0 — set-valued cost operator and orbit toy
+- Added f2toy/set_cost.py: CostOperator maps finite sets to finite sets, supports repeated cost-of-cost iteration, cycle/fixed-point detection and step-budgeted infinite towers; 5 tests.
+- Added SET_COST.md explaining the formal model, fixed points/cycles/infinite-chains, and boundaries (not an ATG theorem).
+- Total tests 395 (6 Lean integration tests skipped by default), coverage 97%; no Lean theorem changes.
+
 ## 0.57.0 — finite ATG toy with arbitrary value sets and error envelope
 - Added SharedIndex(values=...) for arbitrary finite value sets (bits = log2(values)); binary SharedIndex API unchanged.
 - Added f2toy/atg.py: wire_length, wire_cost, wire_network_cost, dilate_layout, finite_error_envelope; 4 new tests, total 390 tests (6 Lean integration tests skipped by default), coverage 97%.
