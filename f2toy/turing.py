@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from collections.abc import Hashable, Mapping
 from dataclasses import dataclass
+from typing import cast
 
-from .set_cost import CostOperator
+from .set_cost import CostOperator, OrbitResult
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,27 @@ class TuringRunResult:
     cycle_start: int | None
     cycle_length: int | None
     limit_reached: bool
+
+
+@dataclass(frozen=True)
+class TuringRunCost:
+    """A completed run together with its history viewed as a cost set."""
+
+    run: TuringRunResult
+    cost_set: frozenset[Hashable]
+
+    @property
+    def steps(self) -> int | None:
+        return self.run.halt_step
+
+    def cost_orbit(
+        self,
+        operator: CostOperator,
+        *,
+        max_steps: int = 1024,
+    ) -> OrbitResult:
+        """Apply an arbitrary set-valued cost operator to the run history."""
+        return operator.orbit(self.cost_set, max_steps=max_steps)
 
 
 @dataclass(frozen=True)
@@ -148,6 +170,21 @@ class TuringMachine:
             name=f"turing:{self.start}",
         )
 
+    def parallel_operator(self) -> CostOperator:
+        """Lift one machine step to a set of encoded configurations."""
+        def advance(encoded_set: frozenset[Hashable]) -> set[Hashable]:
+            result: set[Hashable] = set()
+            for encoded in encoded_set:
+                if not isinstance(encoded, frozenset):
+                    raise ValueError("parallel operator expects a set of encoded configurations")
+                result.add(self.encode(self.step(self.decode(cast(frozenset[Hashable], encoded)))))
+            return result
+
+        return CostOperator(
+            advance,
+            name=f"turing:{self.start}:parallel",
+        )
+
     def step_n(self, config: TuringConfiguration, steps: int) -> TuringConfiguration:
         """Apply at most ``steps`` elementary transitions (stop at halt)."""
         if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
@@ -197,6 +234,18 @@ class TuringMachine:
             cycle_length=orbit.cycle_length,
             limit_reached=orbit.limit_reached,
         )
+
+    def run_cost(
+        self,
+        tape: Mapping[int, Hashable] | str = "",
+        *,
+        head: int = 0,
+        max_steps: int = 1024,
+    ) -> TuringRunCost:
+        """Run the machine and return its run history as a finite cost set."""
+        result = self.run(tape, head=head, max_steps=max_steps)
+        history_set = frozenset(self.encode(config) for config in result.history)
+        return TuringRunCost(run=result, cost_set=history_set)
 
     def tape_string(self, config: TuringConfiguration) -> str:
         cells = config.tape_dict()

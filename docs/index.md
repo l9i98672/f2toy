@@ -64,7 +64,7 @@ print(GF2Field(6).mul(0b101101, 0b110011))                  # 35
 
 ## 状态与名称
 
-- 当前版本 **0.60.0**（`f2toy.__version__` 与 `pyproject.toml` 一致）；文档随仓库 `main` 分支更新。
+- 当前版本 **0.61.0**（`f2toy.__version__` 与 `pyproject.toml` 一致）；文档随仓库 `main` 分支更新。
 - 项目原名 `f2net`；因公开名称撞车，自 0.23.0 起更名为 `f2toy`。名称与来源检查见
   [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 - 仓库里另有几份详细长文，本站在相关页面给出链接：

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.61.0 — run history as a set-valued cost and higher-order orbit
+- Added TuringRunCost, TuringMachine.run_cost and parallel_operator: the full run history is a frozenset that can be passed to any CostOperator; 2 tests.
+- TURING.md documents the higher-order orbit (history -> {15} -> {1} fixed for busy_beaver_3) and subset transition.
+- Total tests 404 (6 Lean integration tests skipped by default), coverage 97%; no Lean changes.
+
 ## 0.60.0 — macro-step batching for the Turing toy
 - Added TuringMachine.step_n and accelerated_operator(k) to batch k elementary transitions into one outer CostOperator step; halt is absorbing, real step count is unchanged; 2 tests.
 - Total tests 402 (6 Lean integration tests skipped by default), coverage 97%; TURING.md updated.

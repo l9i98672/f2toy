@@ -2,6 +2,7 @@
 
 import unittest
 
+from f2toy.set_cost import CostOperator
 from f2toy.turing import (
     TuringConfiguration,
     binary_increment_machine,
@@ -56,6 +57,30 @@ class TestTuringMachine(unittest.TestCase):
             machine.accelerated_operator(0)
         with self.assertRaises(ValueError):
             machine.step_n(machine.initial(""), -1)
+
+    def test_history_as_cost_set_and_higher_order_orbit(self):
+        machine = busy_beaver_3()
+        run_cost = machine.run_cost("", max_steps=100)
+        self.assertEqual(run_cost.steps, 14)
+        self.assertEqual(len(run_cost.cost_set), len(run_cost.run.history))
+        final = run_cost.run.history[-1]
+        self.assertIn(machine.encode(final), run_cost.cost_set)
+
+        cardinality = CostOperator(lambda state: {len(state)})
+        orbit = run_cost.cost_orbit(cardinality, max_steps=10)
+        self.assertTrue(orbit.converged)
+        self.assertEqual(orbit.states[-1], frozenset({1}))
+        self.assertEqual(orbit.cycle_start, 2)
+        self.assertEqual(orbit.cycle_length, 1)
+
+    def test_parallel_operator_lifts_one_step_to_sets(self):
+        machine = busy_beaver_3()
+        run = machine.run("", max_steps=100)
+        run_cost = machine.run_cost("", max_steps=100)
+        parallel = machine.parallel_operator()
+        advanced = parallel.apply(run_cost.cost_set)
+        expected = frozenset(machine.encode(config) for config in run.history[1:])
+        self.assertEqual(advanced, expected)
 
     def test_validation(self):
         machine = busy_beaver_3()

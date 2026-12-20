@@ -79,3 +79,36 @@ assert machine.tape_string(result.history[-1]).count("1") == 6
 - 不能无损压缩任意图灵机的计算步数；
 - 停机后宏步由吸收性 halt 状态截断；
 - 若机器进入循环，`orbit` 会在第一次重复配置时报告 cycle。
+
+## 运行历史作为代价集合
+
+`TuringMachine.run_cost(...)` 把一次运行的完整历史编码成一个 `frozenset`：
+
+```python
+run_cost = busy_beaver_3().run_cost("", max_steps=100)
+len(run_cost.cost_set)   # 起点 + 14 个停机前状态
+run_cost.steps           # 14
+```
+
+这个集合本身就是一个集合值代价对象，可以继续交给任意 `CostOperator`：
+
+```python
+from f2toy.set_cost import CostOperator
+
+cardinality = CostOperator(lambda state: {len(state)})
+orbit = run_cost.cost_orbit(cardinality, max_steps=10)
+```
+
+对三状态 Busy Beaver，轨道是：
+
+```text
+历史集合（15 个配置） → {15} → {1} → {1}
+```
+
+`TuringMachine.parallel_operator()` 则把一步转移提升到**配置集合**上：
+
+\[
+S\mapsto\{T(s):s\in S\}.
+\]
+
+因此，运行历史集合既可以看作“计算的代价”，也可以继续作为集合值计算的输入。这里仍然是有限 toy：它验证了这种嵌套结构可执行，并没有声称所有高阶代价层级都能判定或停机。
