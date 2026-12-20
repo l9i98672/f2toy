@@ -106,7 +106,7 @@
 
 ## 后续 Lean 目标（按性价比）
 
-1. **“有限 Frobenius 不属于 L”**（`NOTES.md` 第 2 条）：当前 `State = Fin 6 → Bool` 没有域结构，需要先把 \(\mathbb F_{64}\)（例如 `GaloisField 2 6` 或 `f = x^6+x+1` 的幂基）与 `State` 的 \(\mathbb F_2\)-线性同构显式化，再证 `σ ≠ id, σ ≠ rho`。工作量中等，是最自然的下一步。
+1. **“有限 Frobenius 不属于 L”**（`NOTES.md` 第 2 条）：**已完成形式化**，见 `lean/FrobeniusNotInL.lean` 和 `FROBENIUS_NOT_IN_L_RESEARCH.md`；对任意双射 `State ≃ GaloisField 2 6`，传输后的 Frobenius 都不在由 `rho, mu` 生成的六元幺半群 `L` 中。
 2. **2 进提升 Frobenius 阶为 6**（`NOTES.md` 第 3 条）：需形式化 \(R_k = (\mathbb Z/2^k)[x]/(x^6+x+1)\)、\(\alpha\) 的乘法阶 63、Hensel 唯一性；收益/成本比低，不建议近期做。
 3. **图/路径/凸包价格定理**：需要 \(\mathbb R^2\) 欧氏距离、凸包、有限图 API；如需 Lean 化，先从纯有限组合版本（固定小图或纯三角不等式）入手，避免一次性引入太多分析库。
 4. **域层 log/antilog 表正确性**：本质是具体算法实现的验证，Python 测试更合适。

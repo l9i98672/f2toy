@@ -13,7 +13,7 @@
 - `six_unit_iff`：单位恰为 `id`（0）与 `rho`（1），配合 `rho_involution` 得单位群为 `C₂`；
 - `affineMap`、`affine_distinct`、`affine_closed`、`affineMap_eq_translation_comp`、`affine_monoid_exactly_384`：由所有平移与 `L` 生成的仿射幺半群恰是 `{x ↦ sixMap k x ⊕ c}`，参数唯一，共 `6 × 64 = 384` 个元素。
 
-这对应 [CONJECTURES.md](../CONJECTURES.md) 第 5 条与 [NOTES.md](../NOTES.md)「仿射层的闭包」。`PROOF_LEDGER.md` 有限层一行中“幂等元/可逆元分类、仿射闭包大小 384”现在有 Lean 覆盖；“Frobenius 不属于 L”仍未形式化，见 [LEAN_NEXT_STEPS.md](../LEAN_NEXT_STEPS.md)。
+这对应 [CONJECTURES.md](../CONJECTURES.md) 第 5 条与 [NOTES.md](../NOTES.md)「仿射层的闭包」。`PROOF_LEDGER.md` 有限层一行中“幂等元/可逆元分类、仿射闭包大小 384”有 Lean 覆盖；“Frobenius 不属于 L”现已由 `FrobeniusNotInL.lean` 形式化。
 
 ## `Frobenius.lean` — 有限域 Frobenius（CONJECTURES 第 19 条）
 
@@ -54,6 +54,19 @@
 - 单位群对合计数 `card_sq_eq_one_units_zmod_prime_pow`、环中乘积版本和 `k=2` 显式推论；
 - 研究记录见 [WILSON_RESEARCH.md](../WILSON_RESEARCH.md)。
 
+## `WilsonTwo.lean` — 模 \(2^k\) 单位群乘积（15 个 theorem）
+
+- `prod_univ_units_zmod_two_pow`：\(k\le2\) 时所有单位之积为 `-1`，\(k\ge3\) 时为 `1`；
+- `sq_eq_one_iff_zmod_two_pow` / `sq_eq_one_iff_units_zmod_two_pow`：\(k\ge3\) 时 `x^2 = 1` 的四个解（`±1`、`±1 + 2^(k-1)`）；
+- `card_sq_eq_one_units_zmod_two_pow`：对合单位恰有 4 个；以及环内乘积版本和 \(k=1,2\) 的具体情形。
+
+## `FrobeniusNotInL.lean` — Frobenius 不属于 \(L\)（28 个 theorem/lemma）
+
+- 对任意双射 \(e : \text{State} \simeq \mathrm{GaloisField}\ 2\ 6\)，传输后的 Frobenius \(e^{-1}\circ(\cdot^2)\circ e\) 都不是六个 `sixMap k` 之一；
+- `frobenius_not_mem_transferred_sixMap` 与 `frobenius_transfer_not_inL`：对应的 Frobenius 不属于由 `rho,mu` 生成的线性幺半群 \(L\)；
+- `frobEquiv_order`：\(\mathbb F_{64}\) 上 Frobenius 的阶为 6；
+- 证明用阶与共轭：Frobenius 阶为 6，故共轭后平方不为 `id`；而 \(L\) 的六个映射中只有 `id` 和 `rho` 是双射，且两者平方均为 `id`，矛盾。研究记录见 [FROBENIUS_NOT_IN_L_RESEARCH.md](../FROBENIUS_NOT_IN_L_RESEARCH.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -75,9 +88,11 @@ lake env lean <repo>/lean/NumberTheory.lean
 lake env lean <repo>/lean/FrobeniusFixedField.lean
 lake env lean <repo>/lean/QuadraticResidues.lean
 lake env lean <repo>/lean/WilsonGeneral.lean
+lake env lean <repo>/lean/WilsonTwo.lean
+lake env lean <repo>/lean/FrobeniusNotInL.lean
 ```
 
-六个文件均无输出即通过（exit 0）。
+八个文件均无输出即通过（exit 0）。
 
 ## 验证状态（2026-12-20，本地 + GitHub Actions）
 
@@ -88,4 +103,4 @@ lake env lean <repo>/lean/WilsonGeneral.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、5 个经典数论入口包装、平方剩余计数和奇素数幂广义 Wilson 定理，共 **58 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、奇素数幂及 \(2^k\) 单位群乘积（广义 Wilson），共 **101 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

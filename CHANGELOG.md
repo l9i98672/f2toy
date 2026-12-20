@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0 — Frobenius not in L and p=2 Wilson
+- Added lean/FrobeniusNotInL.lean (28 theorem/lemma): for any bijection State ≃ GaloisField 2 6, the transferred Frobenius is not one of the six sixMap elements; Frobenius not in L; Frobenius order 6 in F64.
+- Added lean/WilsonTwo.lean (15 theorem): generalized Wilson for 2^k: product of units is -1 for k<=2 and 1 for k>=3; complete involution classification for k>=3 (4 solutions), with k=1,2 handled explicitly.
+- Added FROBENIUS_NOT_IN_L_RESEARCH.md; Lake default targets now include 8 modules; Lean theorem/lemma count 101; local compile and CI success; no runtime/test changes (226 tests, 99% coverage).
+
 ## 0.48.0 — fixed field, quadratic residues, generalized Wilson
 - Added lean/FrobeniusFixedField.lean (13 theorem/lemma): Frobenius fixed points form a Subfield, equals the prime subfield, card 2.
 - Added lean/QuadraticResidues.lean (5 theorem): number of squares in ZMod p including 0 is (p+1)/2; nonsquares (p-1)/2; -1 criterion mod 4 via Euler criterion.

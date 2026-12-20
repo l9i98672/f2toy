@@ -7,6 +7,8 @@ defaultTargets = [
   "FrobeniusFixedField",
   "QuadraticResidues",
   "WilsonGeneral",
+  "WilsonTwo",
+  "FrobeniusNotInL",
 ]
 
 [[require]]
@@ -36,4 +38,12 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "WilsonGeneral"
+allowNonModules = true
+
+[[lean_lib]]
+name = "WilsonTwo"
+allowNonModules = true
+
+[[lean_lib]]
+name = "FrobeniusNotInL"
 allowNonModules = true
