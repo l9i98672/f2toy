@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 15 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。核心 16 个数学模块（另有统一入口与证书检查器/生成文件）都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -133,6 +133,14 @@
 - 通用检查器 + 置换扩展 + 3 个内置例子（Z/6、S3、D4）；CLI `--permutation`；
 - 测试 `tests/test_certificates_permutation.py` 27 个；边界见 [CERTIFICATES.md](../CERTIFICATES.md)。
 
+## SetCost.lean — 集合值代价轨道 / 图灵机提升（6 个 theorem/lemma）
+
+- CostOperator α := Finset α → Finset α；
+- exists_eventually_periodic：有限类型上任意自映射轨道最终周期；
+- finset_cost_orbit_eventually_periodic：有限集合代价算子的特例；
+- deterministicOperator / deterministicOperator_iterate_singleton：把确定性一步函数提升为有限集上的 CostOperator，单元素轨道就是机器运行；
+- 没有形式化 Turing 带、通用图灵机或停机不可判定性，也没有 sorry / 自定义公理。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -180,4 +188,4 @@ lake env lean <repo>/lean/F2ToyAll.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **487 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **493 个 theorem/lemma 声明（含辅助与证书检查器）**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

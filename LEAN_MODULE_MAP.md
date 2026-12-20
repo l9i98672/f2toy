@@ -348,3 +348,12 @@ CertificateChecker / FiniteCertificates ──► 仅 Mathlib，二者同名互�
 5. `CertificateChecker.lean` 与 `FiniteCertificates.lean` 的前 293 行在 `F2ToyCertificates` 命名空间重名（见 8.1）；两者不能同时 import，`F2ToyAll` 未导入任何一个，去重方案待 lead 决定。
 6. 文档漂移未改（不在本步允许范围）：`lean/README.md` 仍写 `F2ToyAll` “仅含 11 条 import，汇总核心 11 个模块”，且仍称各文件可独立编译；§1–§7 保留为历史快照。
 7. 本步未运行仓库级 `lake build`（`lean/` 下没有 `.lake/`，离线约束下沿用 §5/§7 的模块级 `.olean` 编译验证），CI 的 `lake build` 未在本机实跑。
+
+
+## SetCost.lean
+
+- `CostOperator α := Finset α → Finset α`；
+- `exists_eventually_periodic`：有限类型自映射轨道最终周期；
+- `finset_cost_orbit_eventually_periodic`：有限集合代价算子特例；
+- `deterministicOperator` 与迭代/单元素定理：确定性一步函数提升为集合值算子，单元素轨道即机器运行；
+- 6 个 theorem/lemma；不含图灵带、通用图灵机或停机不可判定性。

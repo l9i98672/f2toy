@@ -19,6 +19,7 @@ defaultTargets = [
   "PrimitiveRoots",
   "QuadraticCharacterSums",
   "PermutationCertificates",
+  "SetCost",
 ]
 
 [[require]]
@@ -100,4 +101,8 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "PermutationCertificates"
+allowNonModules = true
+
+[[lean_lib]]
+name = "SetCost"
 allowNonModules = true

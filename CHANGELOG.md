@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.62.0 — Lean formalization of finite CostOperator orbits and Turing-step lift
+- Added lean/SetCost.lean: exists_eventually_periodic, finset_cost_orbit_eventually_periodic, deterministicOperator and iterate/singleton run theorems (6 theorem/lemma declarations); no sorry/custom axioms.
+- Added SetCost to lakefile and F2ToyAll (16 core modules); total Lean declarations 493.
+- Total Python tests remain 404 (6 skipped by default), coverage 97%.
+
 ## 0.61.0 — run history as a set-valued cost and higher-order orbit
 - Added TuringRunCost, TuringMachine.run_cost and parallel_operator: the full run history is a frozenset that can be passed to any CostOperator; 2 tests.
 - TURING.md documents the higher-order orbit (history -> {15} -> {1} fixed for busy_beaver_3) and subset transition.
