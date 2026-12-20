@@ -39,10 +39,17 @@ def _normalize_point(point: Point) -> Point:
 
 @dataclass(frozen=True)
 class SharedIndex:
-    """A label shared by a nonempty set of distinct vertices."""
+    """A label shared by a nonempty set of distinct vertices.
+
+    ``bits`` is the base-2 logarithm of the number of values.  For an
+    arbitrary finite value set, pass ``values`` instead; ``bits`` is then
+    set to ``log2(values)`` and the ATG-style price is
+    ``half_perimeter * bits = half_perimeter * log2(values)``.
+    """
 
     parties: tuple[Hashable, ...]
     bits: float = 1.0
+    values: int | None = None
 
     def __post_init__(self) -> None:
         parties = tuple(self.parties)
@@ -50,6 +57,14 @@ class SharedIndex:
             raise ValueError("a shared index needs at least one party")
         if len(set(parties)) != len(parties):
             raise ValueError("parties must be distinct")
+        if self.values is not None:
+            if isinstance(self.values, bool) or not isinstance(self.values, int):
+                raise ValueError("values must be a positive integer")
+            if self.values <= 0:
+                raise ValueError("values must be positive")
+            if self.bits != 1.0:
+                raise ValueError("give only one of bits and values")
+            object.__setattr__(self, "bits", math.log2(self.values))
         if not math.isfinite(self.bits) or self.bits < 0:
             raise ValueError("bits must be a finite nonnegative number")
         object.__setattr__(self, "parties", parties)

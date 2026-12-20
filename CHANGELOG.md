@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.57.0 — finite ATG toy with arbitrary value sets and error envelope
+- Added SharedIndex(values=...) for arbitrary finite value sets (bits = log2(values)); binary SharedIndex API unchanged.
+- Added f2toy/atg.py: wire_length, wire_cost, wire_network_cost, dilate_layout, finite_error_envelope; 4 new tests, total 390 tests (6 Lean integration tests skipped by default), coverage 97%.
+- Added ATG_FINITE_TOY.md mapping the finite toy to OpenAI ATG/BSD usage and documenting boundaries; no Lean theorem or claim about BSD.
+
 ## 0.56.0 — permutation-group certificates, quadratic character sums, library cleanup
 - Added certify_permutation_group / PermutationCertificates.lean: builds finite group table and Lean certificate from permutation generators (Z/6, S3, D4 examples); 27 new tests, total 386 tests (6 Lean integration skipped by default), coverage 97%.
 - Added QuadraticCharacterSums.lean (37 theorem) and research note: square-root trichotomy, quadratic character orthogonality/shifted/Jacobi sums, Legendre specializations.
