@@ -12,6 +12,8 @@ defaultTargets = [
   "WilsonComposite",
   "FrobeniusFixedFieldK",
   "FrobeniusLift",
+  "F2ToyAll",
+  "FiniteCertificates",
 ]
 
 [[require]]
@@ -61,4 +63,16 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "FrobeniusLift"
+allowNonModules = true
+
+[[lean_lib]]
+name = "F2ToyAll"
+allowNonModules = true
+
+[[lean_lib]]
+name = "FiniteCertificates"
+allowNonModules = true
+
+[[lean_lib]]
+name = "CertificateChecker"
 allowNonModules = true

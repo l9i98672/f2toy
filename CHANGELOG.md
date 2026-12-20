@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.52.0 — proof-producing computation certificate prototype
+- Added f2toy/certify.py, CERTIFICATES.md and tests/test_certificates.py: Python builds a finite linear-monoid certificate (6 elements / 384 affine maps), emits Lean source, and checks it with Lean kernel reduction; no native_decide/no sorry.
+- Added lean/CertificateChecker.lean and generated lean/FiniteCertificates.lean; 23 new tests (249 total, 1 skipped unless Lean env), coverage 98%.
+- Added lean/F2ToyAll.lean unified import entrypoint and LEAN_MODULE_MAP.md dependency/duplication audit; Lake targets include F2ToyAll, FiniteCertificates and CertificateChecker.
+- No changes to existing mathematical content; Lean core remains 206 public theorem/lemma.
+
 ## 0.51.0 — general fixed field and 2-adic lifted Frobenius order
 - Added lean/FrobeniusFixedFieldK.lean (14 theorem/lemma): for arbitrary d,k, fixed points of Frobenius^k form a Subfield; cardinality 2^gcd(d,k) for d != 0, connecting to frobenius_fixed_card.
 - Added lean/FrobeniusLift.lean (61 theorem/lemma): R_k = (ZMod 2^k)[X]/(X^6+X+1), irreducibility certificate, alpha order 63 in F_64, Henselian unique root, lifted Frobenius sigma_k with sigma_k^6 = id and no smaller positive iterate; main theorem frobenius_lift_order.

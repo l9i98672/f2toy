@@ -7,15 +7,15 @@
 
 **English summary:** f2toy is a dependency-free Python toy toolkit for finite F₂ layers, truncated 2-adic arithmetic, restricted filtered φ-module checks, truncated period-ring toys, cyclic/Dirichlet character tables, rational height toys, a finite soft rulebook, self-reference cost graphs, finite truth-equation experiments and convex-hull label costs. It is exploratory mathematics, not an implementation of arithmetic tensor geometry and not a claim about number-theoretic conjectures. See [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md) and [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean) for axiomatization/formalization; the Lean file covers the finite layer core only.
 
-**状态：** 版本 0.51.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
+**状态：** 版本 0.52.0 · MIT 许可 · Python ≥ 3.10 · 无第三方运行依赖 · 发布前检查清单见 [RELEASE_CHECKLIST.md](https://github.com/l9i98672/f2toy/blob/main/RELEASE_CHECKLIST.md)。
 
 仓库：https://github.com/l9i98672/f2toy
 
-PyPI：https://pypi.org/project/f2toy/0.51.0/
+PyPI：https://pypi.org/project/f2toy/0.52.0/
 
 文档站：https://l9i98672.github.io/f2toy/
 
-GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.51.0
+GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.52.0
 
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
@@ -63,7 +63,7 @@ python3 -m venv .venv
 ```
 
 - **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 226 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试、19 个多锚点布局测试、31 个价格族测试、15 个缺口回归测试）。没有 dev extra 时属性测试会跳过。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 249 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试、19 个多锚点布局测试、31 个价格族测试、15 个缺口回归测试、23 个证书测试；默认跳过 1 个需要 Lean 的集成测试）。没有 dev extra 时属性测试会跳过。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 
@@ -92,6 +92,7 @@ f2toy/
   labels.py    CyclicRing、ZNAffine、五行循环、60 环
   cost.py      凸包、周长、price_bits / price_values、PriceModel
   demo.py      生成并打印标准报告
+  certify.py   证明生产式有限计算证书生成/校验
 tests/
   test_f2toy.py  84 个主测试（含审计回归）
   test_external_reference.py  4 个外部参考测试
@@ -103,6 +104,7 @@ tests/
   test_layout_anchors.py  19 个多锚点布局测试
   test_price_profile.py  31 个价格族测试
   test_coverage_gaps.py  15 个缺口回归测试
+  test_certificates.py  23 个证书测试
 LAYOUT_RESEARCH.md 布局最小化研究笔记（证明、边界、未解问题）
 MULTIANCHOR_RESEARCH.md 多锚点最小布局研究笔记
 PRICE_PROFILE_RESEARCH.md 价格族研究笔记
@@ -125,6 +127,8 @@ lean/
   WilsonComposite.lean  一般合数模的广义 Wilson 全分类
   FrobeniusFixedFieldK.lean  一般 k 的 Frobenius 固定子域
   FrobeniusLift.lean  2 进提升 Frobenius 的阶为 6
+  F2ToyAll.lean  统一 import 入口
+  CertificateChecker.lean / FiniteCertificates.lean  证书检查器与生成证书
   FrobeniusNotInL.lean  Frobenius 不属于有限层 L
   lakefile.toml / lean-toolchain / lake-manifest.json  Lake 包配置
   README.md    Lean 编译说明与范围
@@ -164,7 +168,7 @@ python -m coverage run -m unittest discover -s tests
 python -m coverage report
 ```
 
-`pyproject.toml` 配置了 Ruff（E4/E7/E9/F/I）、mypy、branch coverage 和 `fail_under = 90`；当前本地基线为 **99%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
+`pyproject.toml` 配置了 Ruff（E4/E7/E9/F/I）、mypy、branch coverage 和 `fail_under = 90`；当前本地基线为 **98%**（测试含 Hypothesis 属性测试）。核心测试不依赖 Hypothesis；没有 dev extra 时属性测试模块会跳过。
 
 ## 外部参考测试
 
@@ -293,7 +297,7 @@ m.total_mixed({                  # 混合宽度访问结构
 ## 公理化 / 形式化状态
 
 - [AXIOMS.md](https://github.com/l9i98672/f2toy/blob/main/AXIOMS.md)：等式理论（六元幺半群）、二阶/最小固定点图理论、语义自指的经典不可能性/部分语义实验。
-- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心，另含幂等元、可逆元、仿射闭包与参数唯一性；[lean/Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean) 形式化了 Frobenius 阶、固定子域定理和固定点恰为 0/1 的结论；[lean/NumberTheory.lean](https://github.com/l9i98672/f2toy/blob/main/lean/NumberTheory.lean) 提供 Fermat 小定理、Euler totient、Wilson 定理和 Euler 判据 5 个 Mathlib 包装入口、平方剩余计数，以及 `FrobeniusFixedField.lean`/`FrobeniusFixedFieldK.lean`/`QuadraticResidues.lean`/`WilsonGeneral.lean`/`WilsonTwo.lean`/`WilsonComposite.lean`/`FrobeniusNotInL.lean`/`FrobeniusLift.lean`（共 199 个 theorem/lemma）。
+- [lean/F2Toy.lean](https://github.com/l9i98672/f2toy/blob/main/lean/F2Toy.lean)：Lean 4 + Mathlib 形式化了有限层核心，另含幂等元、可逆元、仿射闭包与参数唯一性；[lean/Frobenius.lean](https://github.com/l9i98672/f2toy/blob/main/lean/Frobenius.lean) 形式化了 Frobenius 阶、固定子域定理和固定点恰为 0/1 的结论；[lean/NumberTheory.lean](https://github.com/l9i98672/f2toy/blob/main/lean/NumberTheory.lean) 提供 Fermat 小定理、Euler totient、Wilson 定理和 Euler 判据 5 个 Mathlib 包装入口、平方剩余计数，以及 `FrobeniusFixedField.lean`/`FrobeniusFixedFieldK.lean`/`QuadraticResidues.lean`/`WilsonGeneral.lean`/`WilsonTwo.lean`/`WilsonComposite.lean`/`FrobeniusNotInL.lean`/`FrobeniusLift.lean`（共 206 个公开 theorem/lemma）。
 - 其余未覆盖部分（2 进提升的非成员性、Hodge、abelian、adelic、soft、selfref、truth、period、polar、tensor_graph、layout）目前只有手写证明 + 测试；域层已形式化 Frobenius 阶、固定子域及 Frobenius 不属于 L，2 进提升 Frobenius 的阶已形式化。Lean 已进入独立 `lean.yml` CI（运行成功，见 [LEAN_NEXT_STEPS.md](https://github.com/l9i98672/f2toy/blob/main/LEAN_NEXT_STEPS.md)）。
 
 ## 小定理

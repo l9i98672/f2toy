@@ -89,6 +89,19 @@
 - 构造提升 Frobenius \(\sigma_k\)，证明 \(\sigma_k^6=\mathrm{id}\) 且对 \(1\le m<6\)，\(\sigma_k^m\ne\mathrm{id}\)；
 - 主定理 `frobenius_lift_order`：提升 Frobenius 的阶恰为 6。未形式化 NOTES 第 3 条后半句“\(\sigma_k\) 不属于由提升的 \(\rho,\mu\) 生成的幺半群”；细节见 [FROBENIUS_LIFT_RESEARCH.md](../FROBENIUS_LIFT_RESEARCH.md)。
 
+## F2ToyAll.lean — 统一入口
+
+- 仅含 11 条 import，汇总核心 11 个模块；没有新声明；
+- 模块依赖/重复审计见 [LEAN_MODULE_MAP.md](../LEAN_MODULE_MAP.md)。
+
+## CertificateChecker.lean / FiniteCertificates.lean — 证明生产式计算
+
+- 2toy/certify.py 从真实有限计算（有限层 6 元幺半群、384 个仿射映射）生成证书；
+- CertificateChecker.lean 用内核 decide 检查证书（无 
+ative_decide、无 sorry）；
+- FiniteCertificates.lean 是生成出的检查器 + 具体证书（linearClosure_card、linearClosure_iff、ffineClosure_card、ffineClosure_iff 等）；
+- 用法、边界和失败模式见 [CERTIFICATES.md](../CERTIFICATES.md)。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -115,9 +128,12 @@ lake env lean <repo>/lean/FrobeniusNotInL.lean
 lake env lean <repo>/lean/WilsonComposite.lean
 lake env lean <repo>/lean/FrobeniusFixedFieldK.lean
 lake env lean <repo>/lean/FrobeniusLift.lean
+lake env lean <repo>/lean/FiniteCertificates.lean
+lake env lean <repo>/lean/CertificateChecker.lean
+lake env lean <repo>/lean/F2ToyAll.lean
 ```
 
-十一个文件均无输出即通过（exit 0）。
+十一个核心文件均无输出即通过（exit 0）；`F2ToyAll.lean` 统一入口与证书文件见下文。
 
 ## 验证状态（2026-12-20，本地 + GitHub Actions）
 
@@ -128,4 +144,4 @@ lake env lean <repo>/lean/FrobeniusLift.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 的 `.github/workflows/lean.yml` 已编译包括新增数论文件在内的全部 Lake 默认目标，多次运行成功；0.47.0 及之后每次发布均实际跑过 Lean CI。
 
-**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **199 个 theorem/lemma**；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数/固定子域、Frobenius 不属于 \(L\)、5 个经典数论入口包装、平方剩余计数、**一般合数模的广义 Wilson 全分类**、以及 **2 进提升 Frobenius 的阶为 6**，共 **206 个公开 theorem/lemma**（另有证书检查器/生成证书的 39 个 theorem 声明）；没有形式化域层实现（log/antilog 表）、2 进提升的非成员性、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。

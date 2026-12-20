@@ -64,7 +64,7 @@ print(GF2Field(6).mul(0b101101, 0b110011))                  # 35
 
 ## 状态与名称
 
-- 当前版本 **0.51.0**（`f2toy.__version__` 与 `pyproject.toml` 一致）；文档随仓库 `main` 分支更新。
+- 当前版本 **0.52.0**（`f2toy.__version__` 与 `pyproject.toml` 一致）；文档随仓库 `main` 分支更新。
 - 项目原名 `f2net`；因公开名称撞车，自 0.23.0 起更名为 `f2toy`。名称与来源检查见
   [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 - 仓库里另有几份详细长文，本站在相关页面给出链接：
@@ -75,4 +75,4 @@ print(GF2Field(6).mul(0b101101, 0b110011))                  # 35
   [SOFT.md](https://github.com/l9i98672/f2toy/blob/main/SOFT.md)、
   [SELFREF.md](https://github.com/l9i98672/f2toy/blob/main/SELFREF.md)、
   [TRUTH.md](https://github.com/l9i98672/f2toy/blob/main/TRUTH.md)。
-- 形式化状态：Lean 4 + Mathlib 的 `lean/F2Toy.lean` 覆盖有限层核心（含幂等元、可逆元、仿射闭包），`lean/Frobenius.lean` 形式化 Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\)，`lean/NumberTheory.lean` 提供 Fermat/Euler/Wilson/Euler 判据 5 个 Mathlib 包装入口，FrobeniusFixedField/FrobeniusFixedFieldK/QuadraticResidues/WilsonGeneral/WilsonTwo/WilsonComposite/FrobeniusNotInL/FrobeniusLift（共 199 个 theorem/lemma）；其余部分目前是手写证明 + 测试。Lean 有独立 `lean.yml` CI。
+- 形式化状态：Lean 4 + Mathlib 的 `lean/F2Toy.lean` 覆盖有限层核心（含幂等元、可逆元、仿射闭包），`lean/Frobenius.lean` 形式化 Frobenius 阶为 \(d\)、固定子域大小为 \(2^{\gcd(d,k)}\)，`lean/NumberTheory.lean` 提供 Fermat/Euler/Wilson/Euler 判据 5 个 Mathlib 包装入口，FrobeniusFixedField/FrobeniusFixedFieldK/QuadraticResidues/WilsonGeneral/WilsonTwo/WilsonComposite/FrobeniusNotInL/FrobeniusLift（共 206 个公开 theorem/lemma）；其余部分目前是手写证明 + 测试。Lean 有独立 `lean.yml` CI。
