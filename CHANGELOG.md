@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0 — elementary number-theory Lean bridge
+- Added lean/NumberTheory.lean with 5 named theorems wrapping Mathlib: Fermat little theorem (ZMod and Nat.ModEq), Euler totient theorem, Wilson theorem, Euler criterion; no new axioms, local Lean 4.36.0 compile passes.
+- Added NumberTheory to Lake default targets; Lean theorem count 23 -> 28; updated README, lean/README, docs and PROOF_LEDGER. No runtime/test changes (226 tests, 99% coverage).
+
 ## 0.44.0 — exhaustive n=8 minimum-edge proof and structure research
 - Added PRICE_FAMILY_MIN_EDGES.md + PRICE_FAMILY_RESEARCH_TOOL.py: enumerated all 12346 n=8 unlabeled simple graphs (11117 connected); simultaneous induced+connected price-multiset collision has minimum 11 edges, unique pair at 11; not global min across all n (n=10 trees collide with 9 edges).
 - Added PRICE_FAMILY_STRUCTURE.md: A/B structural invariants, graded distribution still collides, vertex-deleted deck separates, weighted/parallel/hyperedge examples and Proposition W (superincreasing weights + vertex-count grading).

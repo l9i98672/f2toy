@@ -1,6 +1,6 @@
 name = "f2toy"
 version = "0.1.0"
-defaultTargets = ["F2Toy", "Frobenius"]
+defaultTargets = ["F2Toy", "Frobenius", "NumberTheory"]
 
 [[require]]
 name = "mathlib"
@@ -13,4 +13,8 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "Frobenius"
+allowNonModules = true
+
+[[lean_lib]]
+name = "NumberTheory"
 allowNonModules = true

@@ -1,6 +1,6 @@
 # Lean 形式化
 
-本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。两个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
+本目录是一个独立的 Lake 包：`lean-toolchain` 固定 Lean `4.36.0`，`lakefile.toml` + `lake-manifest.json` 固定 mathlib4 `v4.36.0`（`rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）及其 8 个依赖。三个 Lean 模块都没有 `sorry`/`admit`/`axiom`，也没有用 `native_decide`；不新增公理。
 
 ## `F2Toy.lean` — 有限层核心
 
@@ -21,6 +21,16 @@
 - `frobenius_iterate_apply`：第 `k` 次迭代是 \(x \mapsto x^{2^k}\)；
 - `frobenius_fixed_card (d k) [NeZero d]`：`x ↦ x^{2^k}` 的固定点数为 \(2^{\gcd(d,k)}\)。证明走“0 加上单位群的 `n`-挠元”，用 Mathlib 的循环单位群与 `IsCyclic.card_powMonoidHom_ker`。
 
+## `NumberTheory.lean` — 数论入口（5 个 theorem）
+
+- `fermat_little`：`ZMod p` 中 `a ^ p = a`；
+- `fermat_little_nat`：`a ^ p ≡ a [MOD p]`；
+- `euler_totient`：互素时 `a ^ φ n ≡ 1 [MOD n]`；
+- `wilson`：素数 `p` 时 `(p - 1)! = -1`（在 `ZMod p` 中）；
+- `euler_criterion`：`a : ZMod p` 非零时，`a` 是平方 iff `a ^ (p / 2) = 1`。
+
+这些是 Mathlib 已有经典数论定理的**命名包装与证明入口**，不是新数论成果；目的只是让 f2toy 有一个经 Lean 内核检查的数论层，为后续非平凡形式化目标提供起点。
+
 ## 编译
 
 ### 方式 A：独立 Lake 包（推荐，CI 也用这个入口）
@@ -38,6 +48,7 @@ lake build
 cd <mathlib4 目录>
 lake env lean <repo>/lean/F2Toy.lean
 lake env lean <repo>/lean/Frobenius.lean
+lake env lean <repo>/lean/NumberTheory.lean
 ```
 
 两个文件均无输出即通过（exit 0）。
@@ -51,4 +62,4 @@ lake env lean <repo>/lean/Frobenius.lean
 - 时间对比：原先整包 `import Mathlib` 在本机冷缓存下约 427 s；改为 `Mathlib.Tactic.FinCases` / `Mathlib.Data.Fintype.*` 等窄导入后 `F2Toy.lean` 约 17 s，新增的 `Frobenius.lean` 约 8 s；
 - GitHub Actions 目前仍未编译 Lean：`.github/workflows/` 未改动，`actionlint` 对现有 3 个 workflow 通过（exit 0）。CI 的取舍、障碍和草案见根目录 [LEAN_NEXT_STEPS.md](../LEAN_NEXT_STEPS.md)。
 
-**范围**：只覆盖有限层核心、仿射闭包，以及 `GaloisField 2 d` 的 Frobenius 阶/固定点数；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
+**范围**：覆盖有限层核心、仿射闭包、`GaloisField 2 d` 的 Frobenius 阶/固定点数，以及 5 个经典数论定理的入口包装（共 28 个 theorem）；没有形式化域层实现（log/antilog 表）、2 进层、Hodge、abelian、adelic、truth、selfref、polar、tensor_graph 或公理系统全文。
