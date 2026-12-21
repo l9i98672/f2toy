@@ -17,6 +17,8 @@ PyPI：https://pypi.org/project/f2toy/0.63.0/
 
 GitHub Release：https://github.com/l9i98672/f2toy/releases/tag/v0.63.0
 
+视频介绍（B站）：https://www.bilibili.com/video/BV16pUozeE8x
+
 > 更名说明：项目原名 `f2net`；因 GitHub 上已有多个同名 F2Net 项目（公开名称撞车），自 0.23.0 起改名为 `f2toy`。名称/内容检查记录见 [PROVENANCE.md](https://github.com/l9i98672/f2toy/blob/main/PROVENANCE.md)。
 
 这是一个自包含的 toy model 工具包，把前几轮讨论的纯数学核心做成可运行的库：
