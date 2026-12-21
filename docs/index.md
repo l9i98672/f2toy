@@ -65,6 +65,7 @@ print(GF2Field(6).mul(0b101101, 0b110011))                  # 35
 | 搞清楚每层实现了什么、没实现什么 | [数学层与 toy 边界](math/index.md) |
 | 查模块、公共导出与函数签名 | [API 与模块导览](api.md) |
 | 看外部数值对照（OEIS、UNB） | [外部参考测试](external-reference.md) |
+| 看 ATG 官方后续、中文读本、Lean 项目与同类 Python 工具 | [相关项目与外部阅读](related.md) |
 | 参与开发、发布流程、构建文档站 | [贡献与发布](contributing.md) |
 
 ## 状态与名称
