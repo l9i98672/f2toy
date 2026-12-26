@@ -65,7 +65,7 @@ python3 -m venv .venv
 ```
 
 - **安装**：`pip install -e .` 只装运行库（无第三方运行依赖）；`pip install -e ".[dev]"` 额外装 `hypothesis`、`coverage`、`ruff`、`mypy`，用于属性测试、覆盖率、lint 和类型检查（元数据见 [pyproject.toml](https://github.com/l9i98672/f2toy/blob/main/pyproject.toml)）。
-- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`；当前共 408 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试、19 个多锚点布局测试、31 个价格族测试、15 个缺口回归测试、160 个证书测试；默认跳过 6 个需要 Lean 的集成测试）。没有 dev extra 时属性测试会跳过。
+- **测试**：在仓库根目录执行 `python -m unittest discover -s tests -v`。安装 dev extra 时当前共 408 个测试（含 5 个 Hypothesis 属性测试、4 个外部参考测试、23 个覆盖加固测试、20 个极坐标测度测试、11 个张量图测试、14 个最小布局测试、19 个多锚点布局测试、31 个价格族测试、15 个缺口回归测试、160 个证书测试；默认跳过 6 个需要 Lean 的集成测试）。未安装 dev extra 时 Hypothesis 属性模块整体跳过，测试发现器报告 404 个测试、7 个 skipped（6 个 Lean 集成测试 + 1 个属性测试模块）。
 - **命令行**：安装后可用 `f2toy`，也可用 `python -m f2toy`；`--version` 打印版本。
 - **输出**：默认输出完整报告的 JSON；`--text` 输出简短人类可读摘要；`--d` 默认 6，`--precision` 默认 8（2 进环模 \(2^8\)）。
 
